@@ -131,6 +131,38 @@ T.test("every text used by the code is defined", function()
     T.ok(used > 30, "texts used by the code: " .. used)
 end)
 
+-- Texts read with a built name: L["SEED_" .. source], L["SOUND_" .. n],
+-- L["NOTE_" .. note], and the option rows named in a table.
+local DYNAMIC = { "^SEED_", "^SOUND_%d+$", "^NOTE_", "^OPT_ROW_" }
+
+T.test("every text defined is used by the code", function()
+    local enUS = Locales()
+    local code = {}
+    for _, file in ipairs(H.loader.files) do
+        local source = H.loader.sources[file]
+        if file == "Locales.lua" then
+            -- Leave out the definitions, keep the code after them.
+            source = source:gsub("\n    [%u][%u%d_]* = {[^\n]*", "")
+        end
+        if file:match("%.lua$") then
+            table.insert(code, source)
+        end
+    end
+    code = table.concat(code, "\n")
+    local unused = {}
+    for key in pairs(enUS) do
+        local used = code:find("%f[%w_]L%." .. key .. "%f[^%w_]") or code:find('"' .. key .. '"', 1, true)
+        for _, pattern in ipairs(DYNAMIC) do
+            used = used or key:match(pattern)
+        end
+        if not used then
+            table.insert(unused, key)
+        end
+    end
+    table.sort(unused)
+    T.eq(table.concat(unused, " "), "", "texts defined but never used")
+end)
+
 T.test("French clients get French texts, others English", function()
     T.eq(H.LoggedIn({ locale = "frFR" }).ns.L.TAB_KILLS, "VH")
     T.eq(H.LoggedIn({ locale = "deDE" }).ns.L.TAB_KILLS, "Kills")

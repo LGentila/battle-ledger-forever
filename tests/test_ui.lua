@@ -333,6 +333,8 @@ T.test("characters: sort, ignore, follow and delete", function()
     -- The character played cannot be deleted; another one can.
     for _, r in ipairs(page.list.rows) do
         if r.item and r.item.key == "Testchar Brightwood" then
+            w:Hover(r)
+            T.contains(w:TooltipText(), "cannot be deleted, but it can be ignored")
             w:Click(r, "RightButton")
             T.eq(Find(w, menu, "Delete"), nil)
             UI.CloseMenu()

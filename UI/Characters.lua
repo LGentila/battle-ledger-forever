@@ -84,6 +84,7 @@ local function Tip(_, r)
     GameTooltip:SetText(name, color[1], color[2], color[3])
     if r.isCurrent then
         UI.TipLine(L.CHAR_CURRENT, C.GOLD)
+        UI.TipLine(L.CHAR_CURRENT_TIP, C.GREY)
     end
     if r.ignored then
         UI.TipLine(L.CHAR_IGNORED .. ": " .. L.CHAR_IGNORE_TIP, C.GREY)

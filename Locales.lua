@@ -27,12 +27,8 @@ local TEXTS = {
     DATE_LONG = { "%m/%d/%Y %H:%M", "%d/%m/%Y %H:%M" },
     DATE_DAY = { "%m/%d", "%d/%m" },
     UNKNOWN = { "unknown", "inconnu" },
-    NONE = { "none", "aucun" },
     DASH = { "-", "-" },
-    YES = { "yes", "oui" },
-    NO = { "no", "non" },
     RPF_CHARACTER = { "%s (RPF)", "%s (RPF)" },
-    HK_ABBR = { "HKs", "VH" },
 
     ---------------------------------------------------------------------------
     -- Results and sources
@@ -47,7 +43,6 @@ local TEXTS = {
     RES_DRAW = { "Draw", "Nul" },
     RES_LEFT = { "Left", "Quitté" },
     RES_UNKNOWN = { "Unknown", "Inconnu" },
-    CTA = { "Call to Arms", "Appel aux armes" },
     CTA_SHORT = { "Call to Arms", "appel aux armes" },
     SOURCE_MANUAL = { "set by you until the weekly reset", "réglé par toi jusqu'à la réinitialisation" },
     SOURCE_CALENDAR = { "found in the calendar", "trouvé dans le calendrier" },
@@ -66,8 +61,6 @@ local TEXTS = {
         "mesurée par Rank Points Forever en novembre 2026" },
     NOTE_AV_ZERO = { "A bug report of 14 November 2026 said Alterac Valley gave 0 point.",
         "Un rapport de bug du 14 novembre 2026 disait que la vallée d'Alterac donnait 0 point." },
-    GREY_HINT = { "Grey: estimate, replaced by your measures as you play.",
-        "Gris : estimation, remplacée par tes mesures au fil des matchs." },
 
     ---------------------------------------------------------------------------
     -- End of match line, cap
@@ -203,7 +196,6 @@ local TEXTS = {
     TIP_WINRATE_SCOPE_FACTION = { "Account, same faction: %d wins in %d matches.",
         "Compte, même faction : %d victoires en %d matchs." },
     TIP_WINRATE_SCOPE_ACCOUNT = { "Account: %d wins in %d matches.", "Compte : %d victoires en %d matchs." },
-    TIP_SOURCE_COUNT = { "Matches measured: %d.", "Matchs mesurés : %d." },
     RANKS_LEGEND = { "White: measured. Grey: estimate. Green: best battleground.",
         "Blanc : mesuré. Gris : estimation. Vert : meilleur BG." },
     RANKS_CAP = { "Weekly cap", "Plafond de la semaine" },
@@ -390,8 +382,6 @@ local TEXTS = {
     CHAR_SHOW_IGNORED = { "Show ignored characters (%d)", "Afficher les personnages ignorés (%d)" },
     CHAR_IGNORE_TIP = { "An ignored character is left out of the account total and chart of honorable kills.",
         "Un personnage ignoré n'est plus compté dans le total et le graphique des VH du compte." },
-    CHAR_DELETE_TIP = { "Deletes its rank and kill data. Its matches stay in the history.",
-        "Efface ses données de rang et de VH. Ses matchs restent dans l'historique." },
     CHAR_CURRENT_TIP = { "The character you are playing cannot be deleted, but it can be ignored.",
         "Le personnage joué ne peut pas être supprimé, mais il peut être ignoré." },
     CHAR_RPF_TIP = { "%d matches imported from Rank Points Forever, not linked to a character yet: they will be when this character logs in.",
