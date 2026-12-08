@@ -12,9 +12,9 @@ Rédigé en français, pour l'utilisateur. Le code, le README et le CHANGELOG so
 
 - Version en cours : 1.0.0, **en cours de développement** (session du 2026-12-08).
 - Cahier des charges de la 1.0.0 : `docs/PROMPT-v1.md`.
-- Fait : kit copié dans le dépôt, simulation de l'API et lanceur de tests, TOC, `Bindings.xml`, `Locales.lua`, `Defaults.lua`, `Core.lua`, `Rank.lua`, `Battlegrounds.lua`, `Kills.lua`, `Queue.lua`, `Matches.lua`, `Stats.lua`, `Import.lua` (avec des données de test HKF et RPF inventées dans `tests/fixtures/`), avec leurs tests (125 tests qui passent).
-- Les fichiers `Share.lua`, `Export.lua`, `Diagnostics.lua`, `Slash.lua` et `UI/*.lua` existent mais sont encore vides (le TOC les liste déjà).
-- En cours : codes de partage (`Share.lua`), puis export, interface.
+- Fait : kit copié dans le dépôt, simulation de l'API et lanceur de tests, TOC, `Bindings.xml`, `Locales.lua`, `Defaults.lua`, `Core.lua`, `Rank.lua`, `Battlegrounds.lua`, `Kills.lua`, `Queue.lua`, `Matches.lua`, `Stats.lua`, `Import.lua` (avec des données de test HKF et RPF inventées dans `tests/fixtures/`), `Share.lua`, avec leurs tests (134 tests qui passent).
+- Les fichiers `Export.lua`, `Diagnostics.lua`, `Slash.lua` et `UI/*.lua` existent mais sont encore vides (le TOC les liste déjà).
+- En cours : export (`Export.lua`), puis interface.
 - Où reprendre : suivre le plan ci-dessous, case par case. Lancer les tests avec `lua5.1 tests/run.lua` (un nom en argument filtre les fichiers : `lua5.1 tests/run.lua matches`), et `luacheck .`.
 
 ---
@@ -32,7 +32,7 @@ Rédigé en français, pour l'utilisateur. Le code, le README et le CHANGELOG so
 - [x] Enregistrement des matchs (`Matches.lua`, logique de RPF complétée)
 - [x] Calculs et statistiques (`Stats.lua`, §6)
 - [x] Reprise des données HKF et RPF (`Import.lua`)
-- [ ] Codes de partage (`Share.lua`, `docs/SHARE_CODE.md`)
+- [x] Codes de partage (`Share.lua`, `docs/SHARE_CODE.md`) ; la fenêtre viendra avec l'interface
 - [ ] Export CSV (`Export.lua`)
 - [ ] Diagnostic `/blf check` et journal interne (`Diagnostics.lua`)
 - [ ] Éléments d'interface réutilisables (`UI/Widgets.lua`)
@@ -145,6 +145,8 @@ But : enrichir les statistiques (points par BG, temps de tag, durées) avec cell
 - **2026-12-08 : rattachement des matchs RPF par élimination.** Quand plusieurs personnages connus portent le prénom, la faction et le niveau du match écartent ceux qui ne peuvent pas l'avoir joué (un niveau ne descend jamais) ; s'il n'en reste qu'un, le match est à lui. Ce qui reste ambigu reste sous « Prénom (RPF) ».
 - **2026-12-08 : les anciennes clés de HKF (`Prénom-Royaume`, `Prénom`) sont reprises telles quelles** et fusionnées quand le personnage se connecte, comme le fait HKF.
 - **2026-12-08 : les matchs rangés sous `name:<nom>`** (matchs repris dont le BG n'est pas dans la liste du jeu) passent sous l'identifiant d'instance dès que ce BG est joué une fois.
+- **2026-12-08 : format des codes de partage** (décrit dans `docs/SHARE_CODE.md`) : nombres en base 36, champs séparés par `.` et `-`, somme de contrôle à la manière d'Adler-32 (additions seulement). Les valeurs de plusieurs joueurs se combinent pondérées par leur nombre de mesures : médiane pondérée pour les points et les temps de tag, moyenne pondérée pour les durées et l'honneur. Une avance d'horloge d'une heure au plus est acceptée. Les champs ajoutés plus tard à la fin d'un BG sont ignorés par cette version, pour qu'une 1.1 puisse en ajouter sans changer de format.
+- **2026-12-08 : messages sans pluriel à accorder** (« valeurs : 3 ») : `string.format` de Lua 5.1 n'accepte pas les arguments numérotés, et « 1 values » serait faux.
 - **2026-12-08 : travail dans le dépôt `LGentila/battle-legder-forever`.** C'est le seul dépôt attaché à la session (le nom contient une faute de frappe : « legder »). Le code, la documentation et les liens utilisent le nom prévu, `battle-ledger-forever` : il suffit de renommer le dépôt sur GitHub (Settings, General, Repository name) pour que tout corresponde ; GitHub redirige automatiquement l'ancien nom.
 
 ---
