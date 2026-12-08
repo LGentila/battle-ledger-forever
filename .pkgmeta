@@ -1,0 +1,11 @@
+# Packaging settings for CurseForge: the add-on folder must match the .toc name.
+package-as: BattleLedgerForever
+
+ignore:
+  - tests
+  - tools
+  - docs
+  - reference
+  - ROADMAP.md
+  - CLAUDE.md
+  - .luacheckrc

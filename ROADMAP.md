@@ -1,0 +1,169 @@
+# Feuille de route de Battle Ledger Forever
+
+Ce fichier est la mémoire du projet d'une session à l'autre. Chaque agent qui travaille sur l'add-on le lit avant de commencer et le met à jour avant de finir : ce qui est fait, ce qui reste, ce qu'il faut vérifier en jeu, les décisions prises et leurs raisons.
+
+Rédigé en français, pour l'utilisateur. Le code, le README et le CHANGELOG sont en anglais.
+
+---
+
+## État actuel
+
+*À remplir et tenir à jour par l'agent en cours : ce qui est fait, ce qui est en cours, ce qui reste, et où reprendre si la session s'arrête.*
+
+- Version en cours : 1.0.0, **en cours de développement** (session du 2026-12-08).
+- Cahier des charges de la 1.0.0 : `docs/PROMPT-v1.md`.
+- Fait : kit copié dans le dépôt (`ROADMAP.md`, `docs/PROMPT-v1.md`, `reference/`), `.gitignore`, `.pkgmeta`.
+- En cours : simulation de l'API et lanceur de tests.
+- Où reprendre : suivre le plan ci-dessous, case par case. Lancer les tests avec `lua5.1 tests/run.lua`.
+
+---
+
+## 1.0.0 : plan
+
+*L'agent écrit ici son plan, une case par module, et coche au fur et à mesure.*
+
+- [ ] Simulation de l'API et lanceur de tests (`tests/mock/`, `tests/run.lua`, données de test HKF et RPF inventées)
+- [ ] Noyau `Core.lua` (valeurs secrètes, événements, minuteries, base de données, migrations, personnages, journal) + `Locales.lua` + `Defaults.lua`
+- [ ] Rang, plafond, semaines (`Rank.lua`)
+- [ ] Champs de bataille et appel aux armes : liste, clés, calendrier, correction tardive (`Battlegrounds.lua`)
+- [ ] Victoires honorables (`Kills.lua`, logique de HKF)
+- [ ] Files et temps de tag (`Queue.lua`)
+- [ ] Enregistrement des matchs (`Matches.lua`, logique de RPF complétée)
+- [ ] Calculs et statistiques (`Stats.lua`, §6)
+- [ ] Reprise des données HKF et RPF (`Import.lua`)
+- [ ] Codes de partage (`Share.lua`, `docs/SHARE_CODE.md`)
+- [ ] Export CSV (`Export.lua`)
+- [ ] Diagnostic `/blf check` et journal interne (`Diagnostics.lua`)
+- [ ] Éléments d'interface réutilisables (`UI/Widgets.lua`)
+- [ ] Fenêtre et onglets : Aperçu, Rangs, Champs de bataille, Historique, VH, Personnages (`UI/`)
+- [ ] Compteur, bouton de minicarte, bouton JcJ, menu des add-ons (`UI/Counter.lua`, `UI/Buttons.lua`)
+- [ ] Alerte de tag, alerte de plafond, ligne de fin de match (`UI/Alerts.lua`)
+- [ ] Options (`UI/Options.lua`), commandes (`Slash.lua`), raccourci clavier (`Bindings.xml`)
+- [ ] Relecture complète pour les valeurs secrètes
+- [ ] Documentation (`README.md`, `CHANGELOG.md`, `docs/`), `CLAUDE.md`, zip (`tools/build.sh`), rapport final
+
+---
+
+## 1.1 : prochaine version
+
+Toujours en premier : **corriger ce que les tests en jeu de la 1.0.0 auront révélé** (voir « À vérifier en jeu » et la sortie de `/blf check` que l'utilisateur aura collée).
+
+Puis, par ordre de priorité :
+
+1. **Statistiques dans la fenêtre JcJ de Blizzard.** Au survol d'un BG dans la liste du jeu, une infobulle avec ses points de rang, son temps de tag, sa durée moyenne et ton taux de victoire.
+2. **Objectif de rang pour la saison.** Le joueur choisit un rang ; l'add-on estime semaine par semaine s'il peut l'atteindre, d'après le plafond de chaque semaine et ses points par heure. Le plafond semble monter d'un rang par semaine (rang 5 en semaine 1, rang 14 en semaine 10) : à confirmer avec les données `weeks`.
+3. **Appel aux armes de la semaine suivante**, si le calendrier l'affiche déjà.
+4. **Bilan de séance et bilan de la semaine.** À la déconnexion ou à la demande : matchs, victoires, points, honneur, VH, temps de jeu. Au moment de la réinitialisation hebdomadaire : le bilan de la semaine écoulée.
+5. **Bouton pour publier un bilan** (fin de match, séance ou semaine) dans la discussion de guilde ou de groupe, hors instance. À vérifier : envoi de messages de discussion autorisé ou non pendant un BG sur Forever.
+6. **Capture d'écran du tableau des scores** à la fin du match, en option (`Screenshot()`, à vérifier).
+7. **Place du joueur dans le tableau des scores** : son classement parmi les joueurs du match en VH, coups fatals, dégâts et soins. Il faut lire tout le tableau après le match (`C_PvP.GetScoreInfo(i)` pour chaque joueur, à vérifier).
+8. **Suivi de l'honneur** : honneur total, plafond de 25 000 (d'après RankBar), matchs nécessaires dans chaque BG pour l'atteindre. Trouver d'abord l'API qui donne l'honneur total sur Forever.
+9. **« Qui m'a tué »** : lire le récapitulatif de mort de Blizzard après chaque mort, comme BattleRecap (pas de soins ni de contrôles dans ce récapitulatif). « Qui j'ai tué » reste impossible sans journal de combat.
+10. **Archivage** : au-delà de 5 000 matchs, résumer les plus anciens par semaine et par BG au lieu de les supprimer, pour garder les statistiques de saison.
+11. **Fenêtre redimensionnable.**
+12. **Lanceur LibDataBroker**, seulement si des joueurs le demandent (il faudrait une petite bibliothèque, contraire à la règle actuelle : décision à prendre avec l'utilisateur).
+
+---
+
+## 1.2
+
+- **Score final du match** (drapeaux capturés, ressources) lu dans les widgets de l'interface (`C_UIWidgetManager`) à la fin du match.
+- **Carte de chaleur du temps de tag** par jour de la semaine et par heure, et un temps de tag estimé selon l'heure.
+- **Taux de victoire en solo et en groupe**, et selon l'heure.
+- Autres statistiques selon ce que les joueurs demanderont.
+
+---
+
+## 2.0 : partage automatique entre joueurs
+
+But : enrichir les statistiques (points par BG, temps de tag, durées) avec celles des autres joueurs, sans copier-coller de code.
+
+- **Canaux** : guilde, groupe ou raid, amis Battle.net (le seul moyen d'aller de la Horde à l'Alliance, via `C_BattleNet.SendGameData` : à vérifier sur Forever). Jamais dans une instance : on reprend 5 s après la sortie.
+- **Canal personnalisé** : refusé aujourd'hui. Comme Overlord, essayer un petit message toutes les 5 minutes et détecter le refus avec `CHAT_MSG_CHANNEL_NOTICE` (`NOT_ALLOWED_IN_CHANNEL`, sans compter `THROTTLED`). S'il est rouvert un jour, l'add-on l'utilise tout seul, et le partage avec toute la faction devient simple.
+- **Protocole** : chaque client annonce un résumé de ce qu'il connaît (identifiant de contributeur et date de sa dernière contribution) ; les autres demandent seulement ce qui leur manque. Messages découpés en morceaux de 255 octets au plus, débit limité (environ un message de guilde toutes les 12 s par joueur, rafale de 3), messages perdus possibles sans erreur.
+- **Mêmes règles que les codes de partage** : contributeur anonyme, un nouvel envoi remplace le précédent (rien n'est compté deux fois), contrôles de plausibilité, possibilité de ne pas partager.
+- **Classement de la semaine dans la guilde** (points de rang, VH, matchs).
+- **Relais par chuchotements** à la manière d'Overlord, seulement si beaucoup de joueurs utilisent l'add-on.
+- **À tester d'abord** : un message d'add-on dans le BG une fois le match terminé. Si ça passe, chaque fin de match devient un moment d'échange avec tous les joueurs du BG qui ont l'add-on.
+
+---
+
+## Plus tard ou à étudier
+
+- **Outils pendant le match** (minuteurs des bases, porteur du drapeau) : le jeu cache beaucoup d'informations pendant un match. À essayer quand on saura ce qui reste lisible.
+- **Application ou site compagnon** qui lit l'export pour des graphiques plus riches.
+- **JcJ en monde ouvert** : Overlord le fait déjà. Le compléter (par exemple en lui laissant les VH du monde ouvert) plutôt que lui faire concurrence.
+
+---
+
+## À vérifier en jeu
+
+*À compléter par chaque agent. L'utilisateur coche après ses tests, et colle la sortie de `/blf check`.*
+
+- [ ] L'icône de l'add-on s'affiche dans la liste des add-ons.
+- [ ] La fenêtre, les onglets et les gabarits d'interface s'affichent correctement, à plusieurs échelles d'interface.
+- [ ] API de file : `GetMaxBattlefieldID`, valeurs renvoyées par `GetBattlefieldStatus`, unité de `GetBattlefieldTimeWaited` (millisecondes ?), `GetBattlefieldEstimatedWaitTime`, `GetBattlefieldPortExpiration`, fréquence de `UPDATE_BATTLEFIELD_STATUS`.
+- [ ] Durée de l'invitation à entrer dans le BG.
+- [ ] `FlashClientIcon` fait bien clignoter l'icône du jeu.
+- [ ] Le son de l'alerte joue sur le canal « Master », et en arrière-plan quand l'option du jeu est activée.
+- [ ] Champs du tableau des scores : `damageDone`, `healingDone`, `honorableKills`.
+- [ ] `PVP_MATCH_ACTIVE` existe (ouverture des portes).
+- [ ] Les points de rang restent lisibles à la fin du match (pas de valeur secrète).
+- [ ] Appel aux armes : le champ `isHoliday` est-il toujours vide ? Dates de début et de fin (toute la semaine ou le week-end ?).
+- [ ] Points de la Vallée d'Alterac (un rapport du 14 novembre disait 0), du Bassin Arathi, des Îles des Sombrelances, et des défaites.
+- [ ] Le niveau du personnage change-t-il les points ?
+- [ ] Plafond de chaque semaine (hypothèse : un rang de plus par semaine à partir du rang 5). Est-il le même pour tous les personnages ?
+- [ ] L'identifiant d'un BG dans la liste du jeu (`mapID`) est-il le même que celui de l'instance (`GetInstanceInfo`) ?
+- [ ] Reprise des données à partir des vrais fichiers de HKF et de RPF.
+- [ ] Bouton de minicarte (forme et taille de la minicarte de Forever) et menu des add-ons (`AddonCompartmentFunc`).
+- [ ] Les cadres `PVPRankFrame` et `CharacterFrameModeTabs` existent toujours sous ces noms.
+- [ ] Pour la 2.0 : un message d'add-on dans le BG après la fin du match est-il accepté ?
+
+---
+
+## Décisions
+
+*Chaque décision avec sa date et sa raison. Les agents ajoutent les leurs à la suite.*
+
+- **2026-12-08 : un add-on séparé de HKF.** HKF reste léger et maintenu à part ; Battle Ledger Forever peut être installé en même temps et reprend ses données.
+- **2026-12-08 : Battle Ledger Forever remplace Rank Points Forever.** RPF n'a jamais été publié. L'utilisateur n'a que la version 1.1.0 : son format est celui à importer, et les deux changements de la 1.1.1, dont le code est perdu, sont refaits.
+- **2026-12-08 : pas de partage automatique en 1.0, mais un code de partage.** Les canaux personnalisés refusent les messages d'add-on ; un canal ne réunit déjà qu'une faction, donc « partager seulement dans sa faction » n'aide pas. Le partage automatique viendra en 2.0, quand la 1.0 aura montré que les données enregistrées sont fiables.
+- **2026-12-08 : aucune bibliothèque**, comme HKF : rien à installer, pas de conflit de versions.
+- **2026-12-08 : le nom est « Battle Ledger Forever ».** « PvP Forever » ressemblait trop à OpenPvPForever ; « Battlemaster » et « War Room » étaient déjà pris.
+- **2026-12-08 : des valeurs de départ intégrées**, pour que rien n'affiche « ? » au premier lancement (RankBar affiche « ? » tant qu'il n'a pas de mesure).
+- **2026-12-08 : langues.** Code, README et CHANGELOG en anglais ; interface en anglais et en français ; `ROADMAP.md` et les échanges avec l'utilisateur en français.
+
+- **2026-12-08 : travail dans le dépôt `LGentila/battle-legder-forever`.** C'est le seul dépôt attaché à la session (le nom contient une faute de frappe : « legder »). Le code, la documentation et les liens utilisent le nom prévu, `battle-ledger-forever` : il suffit de renommer le dépôt sur GitHub (Settings, General, Repository name) pour que tout corresponde ; GitHub redirige automatiquement l'ancien nom.
+
+---
+
+## Questions pour l'utilisateur
+
+*Les questions qu'un agent aurait posées, avec le choix fait en attendant. L'utilisateur répond quand il veut.*
+
+- **Le dépôt s'appelle `battle-legder-forever` (faute de frappe).** Veux-tu le renommer en `battle-ledger-forever` ? En attendant : le travail est poussé sur ce dépôt, et la documentation utilise déjà le bon nom.
+
+---
+
+## Limites du client (avec leurs sources)
+
+- **Valeurs secrètes** : en combat, en instance et pour les unités ennemies en BG, le jeu peut renvoyer des valeurs illisibles. Source : notes de la communauté sur l'API de Forever (ForeverPlusPlus, `docs/forever-api.md`).
+- **Pas de journal de combat** pour les add-ons ; `CombatLogGetCurrentEventInfo` a été retirée. Sources : ForeverPlusPlus ; pages de BattleRecap et de PvPHistory.
+- **Tableau des scores caché pendant le match**, lisible après. Sources : mesures de RPF ; page de NemesisPvP.
+- **Messages d'add-on refusés sur les canaux personnalisés** depuis le 4 novembre 2026, et rien d'envoyé ni de lu dans les instances. Source : code d'Overlord (`SyncGuild.lua`, `Sync.lua`), encore valable le 7 décembre 2026.
+- **Débit des messages** : environ un message de guilde toutes les 12 s par joueur, 255 octets par message, messages parfois perdus sans erreur. Source : code d'Overlord.
+- **Messages d'add-on bloqués pendant les BG.** Source : page de RankBar.
+- **Fonctions protégées** : impossible d'entrer dans le BG à la place du joueur. Source : page de Capped.
+- **Royaume vide** depuis le correctif du 20 novembre 2026 ; les personnages sont identifiés par prénom et nom de famille. Source : HKF 2.0.2.
+- **Appel aux armes absent de la liste des BG** (`isHoliday` vide) ; seul le calendrier le donne. Source : mesures de RPF, novembre 2026.
+- **Points de rang crédités d'un coup à la fin du match.** Source : mesures de RPF, novembre 2026.
+
+---
+
+## Sources
+
+- Notes sur l'API de Forever : <https://github.com/xIGBClutchIx/ForeverPlusPlus/blob/main/docs/forever-api.md>
+- Code d'Overlord : <https://github.com/leliondoc/overlord-forever-addon>
+- Concurrents : [Capped](https://www.curseforge.com/wow/addons/capped), [RankBar](https://www.curseforge.com/wow/addons/rankbar), [Rank Command](https://www.curseforge.com/wow/addons/rank-command), [NemesisPvP](https://www.curseforge.com/wow/addons/nemesispvp), [BattleRecap](https://www.curseforge.com/wow/addons/battlerecap), [PvPHistory](https://www.curseforge.com/wow/addons/wow-pvp-history), [Absolute Honor](https://www.curseforge.com/wow/addons/absolute-honor)
+- Honorable Kills Forever : <https://github.com/LGentila/honorable-kills-forever>
+- Rank Points Forever 1.1.0 : `reference/RankPointsForever-1.1.0/` (jamais publié)

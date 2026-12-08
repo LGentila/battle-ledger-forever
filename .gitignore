@@ -1,0 +1,11 @@
+# Player data: never commit (contains character names)
+reference/SavedVariables/
+
+# Build output
+*.zip
+dist/
+
+# Editor and OS files
+.DS_Store
+Thumbs.db
+*.swp

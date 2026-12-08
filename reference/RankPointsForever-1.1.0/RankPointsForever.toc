@@ -1,0 +1,12 @@
+## Interface: 16001
+## Title: Rank Points
+## Title-frFR: Points de rang
+## Notes: Shows how many rank points each battleground gives for a win or a loss, how many matches you need for the next rank, and records every battleground.
+## Notes-frFR: Affiche combien de points de rang rapporte chaque champ de bataille en cas de victoire ou de défaite, combien de parties il vous faut pour le rang suivant, et enregistre chaque champ de bataille.
+## Version: 1.1.0
+## Category: PvP
+## Category-frFR: JcJ
+## IconTexture: Interface\Icons\INV_BannerPVP_01
+## SavedVariables: RankPointsForeverDB
+
+RankPointsForever.lua
