@@ -1,4 +1,6 @@
 # Packaging settings for CurseForge: the add-on folder must match the .toc name.
+# The package holds the TOC, the Lua files and Bindings.xml only, like the zip
+# made by tools/build.sh.
 package-as: BattleLedgerForever
 
 ignore:
@@ -6,6 +8,9 @@ ignore:
   - tools
   - docs
   - reference
+  - dist
   - ROADMAP.md
   - CLAUDE.md
+  - README.md
+  - CHANGELOG.md
   - .luacheckrc
