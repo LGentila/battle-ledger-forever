@@ -40,8 +40,11 @@ local function CsvLine(...)
 end
 E.CsvLine = CsvLine
 
+-- Times are numbers; the dates read in the calendar are already texts.
 local function DateText(t)
-    if type(t) ~= "number" then
+    if type(t) == "string" then
+        return t
+    elseif type(t) ~= "number" then
         return nil
     end
     return date("%Y-%m-%d %H:%M:%S", t)

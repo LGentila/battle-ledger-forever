@@ -457,6 +457,28 @@ function B.SetOverride(arg)
     return "set", bg
 end
 
+-- /blf cta and the menu of the Ranks tab: sets the Call to Arms until the
+-- weekly reset ("none", "auto" or a battleground) and returns the mode and
+-- the message to show.
+function B.ApplyOverride(arg)
+    local mode, bg = B.SetOverride(arg)
+    if not mode then
+        return nil, L.CTA_ERR
+    end
+    if mode == "auto" and not ns.InBattleground() then
+        B.ScanCalendar()
+    end
+    ns.Rank.RecordWeek()
+    ns.Log("cta", "set by hand: %s", mode)
+    ns.Fire("CTA_CHANGED")
+    if mode == "auto" then
+        return mode, L.CTA_AUTO
+    elseif mode == "none" then
+        return mode, L.CTA_SET_NONE
+    end
+    return mode, L.CTA_SET:format(bg.name)
+end
+
 function B.SourceText(source)
     if source == "manual" then
         return L.SOURCE_MANUAL

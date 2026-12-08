@@ -398,6 +398,17 @@ local TEXTS = {
         "%d matchs repris de Rank Points Forever, pas encore reliés à un personnage : ils le seront quand ce personnage se connectera." },
     CHAR_IGNORED = { "ignored", "ignoré" },
     CHAR_COUNT = { "characters: %d", "personnages : %d" },
+    CHAR_RIGHT_CLICK = { "Right click: ignore, follow or delete.", "Clic droit : ignorer, suivre ou supprimer." },
+    CHAR_DELETE_ASK = { "Delete the rank and kill data of %s? Its matches stay in the history.",
+        "Effacer les données de rang et de VH de %s ? Ses matchs restent dans l'historique." },
+    CHAR_CURRENT = { "Character being played", "Personnage joué" },
+    CHAR_TIP_LEVEL = { "Level %d, %s", "Niveau %d, %s" },
+    CHAR_TIP_RANK = { "Rank %d, %s points this season", "Rang %d, %s points cette saison" },
+    CHAR_TIP_CAP = { "Weekly cap: %s points left", "Plafond : encore %s points" },
+    CHAR_TIP_KILLS = { "Honorable kills: %s", "Victoires honorables : %s" },
+    CHAR_TIP_WEEK = { "Matches this week: %d", "Matchs cette semaine : %d" },
+    CHAR_TIP_SEEN = { "Last seen: %s", "Vu le : %s" },
+    CHAR_SORT_TIP = { "Click to sort, click again to reverse.", "Clique pour trier, clique encore pour inverser." },
 
     ---------------------------------------------------------------------------
     -- Counter
@@ -410,7 +421,7 @@ local TEXTS = {
     COUNTER_RANK_MAX = { "Rank", "Rang" },
     COUNTER_CAP_LEFT = { "To the cap", "Plafond" },
     COUNTER_SESSION = { "Session", "Séance" },
-    COUNTER_SESSION_VALUE = { "%d (%d W / %d L), %s pts", "%d (%d V / %d D), %s pts" },
+    COUNTER_SESSION_VALUE = { "%d (%d W / %d L), %s pts, %s honor", "%d (%d V / %d D), %s pts, %s honneur" },
     COUNTER_QUEUE = { "In queue", "En file" },
     COUNTER_LOCKED_TIP = { "Locked: unlock it in the options to move it.",
         "Verrouillé : déverrouille-le dans les options pour le déplacer." },

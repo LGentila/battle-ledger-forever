@@ -109,6 +109,33 @@ function K.AccountTotal(excludedKey)
     return total
 end
 
+-- Ignore or follow a character (a bank character, for example): an ignored
+-- character is left out of the account total and of the account chart.
+function K.SetIgnored(key, ignored)
+    local entry = ns.db and key and ns.db.characters[key]
+    if type(entry) ~= "table" then
+        return false
+    end
+    entry.ignored = ignored and true or nil
+    ns.Log("kills", "character %s", ignored and "ignored" or "followed")
+    ns.Fire("KILLS_CHANGED")
+    return true
+end
+
+-- Deletes a character's rank and kill data. Its matches stay in the history,
+-- under its name. The character being played cannot be deleted.
+function K.DeleteCharacter(key)
+    local db = ns.db
+    if not (db and key) or key == ns.charKey or type(db.characters[key]) ~= "table" then
+        return false
+    end
+    db.characters[key] = nil
+    ns.Stats.Invalidate()
+    ns.Log("kills", "character deleted")
+    ns.Fire("KILLS_CHANGED")
+    return true
+end
+
 -- Characters, highest count first, then the ignored ones if asked.
 function K.SortedCharacters(includeIgnored)
     local list = {}

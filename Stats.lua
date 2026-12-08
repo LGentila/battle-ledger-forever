@@ -91,6 +91,15 @@ function S.Measures()
     end)
 end
 
+-- "Forget the measures" (/blf forget, as /rpf forget): the tables start
+-- again from the estimates. Nothing is deleted from the history.
+function S.Forget()
+    ns.db.measuresFrom = time()
+    S.Invalidate()
+    ns.Log("stats", "measures forgotten")
+    ns.Fire("MATCHES_CHANGED")
+end
+
 function S.UseCommunity()
     return ns.db.settings.data.useCommunity and true or false
 end

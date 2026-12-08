@@ -21,8 +21,9 @@ globals = {
 
 -- Game functions and objects the add-on reads.
 read_globals = {
-    "BreakUpLargeNumbers", "C_AddOns", "C_BattleNet", "C_Calendar", "C_ChatInfo", "C_DateAndTime",
-    "C_MajorFactions", "C_PvP", "C_Timer", "CreateFrame", "DEFAULT_CHAT_FRAME", "FlashClientIcon",
+    "BackdropTemplateMixin", "BreakUpLargeNumbers", "C_AddOns", "C_BattleNet", "C_Calendar", "C_ChatInfo",
+    "C_DateAndTime", "C_MajorFactions", "C_PvP", "C_Timer", "ChatFontNormal", "CreateFrame", "DEFAULT_CHAT_FRAME",
+    "FlashClientIcon",
     "GameFontDisable", "GameFontDisableSmall", "GameFontHighlight", "GameFontHighlightLarge",
     "GameFontHighlightSmall", "GameFontNormal", "GameFontNormalLarge", "GameFontNormalSmall",
     "GameTooltip", "GetAddOnMetadata", "GetBattlefieldArenaFaction", "GetBattlefieldEstimatedWaitTime",

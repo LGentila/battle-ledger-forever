@@ -561,20 +561,25 @@ function I.Status(which)
     }
 end
 
--- The text of the options for an add-on.
-function I.StatusText(which)
-    local status = I.Status(which)
+-- "Rank Points Forever: taken on 12/08/2026 14:00 (matches: 13)", and true
+-- if the data was taken.
+function I.StateText(which)
+    local imported = ns.db and ns.db.imports[which]
+    imported = type(imported) == "table" and imported or nil
     local label = which == "hkf" and L.OPT_HKF_STATUS or L.OPT_RPF_STATUS
-    local state
-    local imported = type(status.imported) == "table" and status.imported
     if imported and imported.time then
         local count = which == "hkf" and L.CHAR_COUNT:format(imported.characters or 0)
             or L.HIST_COUNT:format(imported.matches or 0)
-        state = L.OPT_IMPORT_DONE:format(ns.FormatDate(imported.time, L.DATE_LONG), count)
-    else
-        state = L.OPT_IMPORT_NEVER
+        return label:format(L.OPT_IMPORT_DONE:format(ns.FormatDate(imported.time, L.DATE_LONG), count)), true
     end
-    local line = label:format(state)
+    return label:format(L.OPT_IMPORT_NEVER), false
+end
+
+-- The text of the options for an add-on: its state, and how to take its
+-- data when it is not enabled.
+function I.StatusText(which)
+    local status = I.Status(which)
+    local line = I.StateText(which)
     if not status.available then
         line = line .. "\n" .. (which == "hkf" and L.IMPORT_HKF_MISSING or L.IMPORT_RPF_MISSING)
     end
