@@ -132,6 +132,7 @@ D.SETTINGS = {
     window = { tab = "overview", welcomeDismissed = false },
     counter = {
         shown = false,
+        locked = false,
         rows = {
             hkTotal = true, hkToday = true, hkYesterday = false, hkAccount = false,
             rankLeft = true, capLeft = true, session = false, queue = true,

@@ -12,9 +12,9 @@ Rédigé en français, pour l'utilisateur. Le code, le README et le CHANGELOG so
 
 - Version en cours : 1.0.0, **en cours de développement** (session du 2026-12-08).
 - Cahier des charges de la 1.0.0 : `docs/PROMPT-v1.md`.
-- Fait : kit copié dans le dépôt, simulation de l'API et lanceur de tests, TOC, `Bindings.xml`, `Locales.lua`, `Defaults.lua`, `Core.lua`, `Rank.lua`, `Battlegrounds.lua`, `Kills.lua`, `Queue.lua`, `Matches.lua`, `Stats.lua`, `Import.lua` (avec des données de test HKF et RPF inventées dans `tests/fixtures/`), `Share.lua`, `Export.lua`, avec leurs tests (138 tests qui passent).
-- Les fichiers `Diagnostics.lua`, `Slash.lua` et `UI/*.lua` existent mais sont encore vides (le TOC les liste déjà).
-- En cours : interface (`UI/`), puis commandes et diagnostic.
+- Fait : kit copié dans le dépôt, simulation de l'API et lanceur de tests, TOC, `Bindings.xml`, `Locales.lua`, `Defaults.lua`, `Core.lua`, `Rank.lua`, `Battlegrounds.lua`, `Kills.lua`, `Queue.lua`, `Matches.lua`, `Stats.lua`, `Import.lua` (avec des données de test HKF et RPF inventées dans `tests/fixtures/`), `Share.lua`, `Export.lua`, et toute l'interface (`UI/` : fenêtre et six onglets, compteur, boutons, alertes, options), avec leurs tests (168 tests qui passent).
+- Les fichiers `Diagnostics.lua` et `Slash.lua` existent mais sont encore vides (le TOC les liste déjà).
+- En cours : commandes (`Slash.lua`) et diagnostic (`Diagnostics.lua`), puis tests des valeurs secrètes et de performance, documentation et zip.
 - Où reprendre : suivre le plan ci-dessous, case par case. Lancer les tests avec `lua5.1 tests/run.lua` (un nom en argument filtre les fichiers : `lua5.1 tests/run.lua matches`), et `luacheck .`.
 
 ---
@@ -35,11 +35,12 @@ Rédigé en français, pour l'utilisateur. Le code, le README et le CHANGELOG so
 - [x] Codes de partage (`Share.lua`, `docs/SHARE_CODE.md`) ; la fenêtre viendra avec l'interface
 - [x] Export CSV (`Export.lua`) ; la fenêtre viendra avec l'interface
 - [ ] Diagnostic `/blf check` et journal interne (`Diagnostics.lua`)
-- [ ] Éléments d'interface réutilisables (`UI/Widgets.lua`)
-- [ ] Fenêtre et onglets : Aperçu, Rangs, Champs de bataille, Historique, VH, Personnages (`UI/`)
-- [ ] Compteur, bouton de minicarte, bouton JcJ, menu des add-ons (`UI/Counter.lua`, `UI/Buttons.lua`)
-- [ ] Alerte de tag, alerte de plafond, ligne de fin de match (`UI/Alerts.lua`)
-- [ ] Options (`UI/Options.lua`), commandes (`Slash.lua`), raccourci clavier (`Bindings.xml`)
+- [x] Éléments d'interface réutilisables (`UI/Widgets.lua`)
+- [x] Fenêtre et onglets : Aperçu, Rangs, Champs de bataille, Historique, VH, Personnages (`UI/`)
+- [x] Compteur, bouton de minicarte, bouton JcJ, menu des add-ons (`UI/Counter.lua`, `UI/Buttons.lua`)
+- [x] Alerte de tag, alerte de plafond (`UI/Alerts.lua`) ; la ligne de fin de match est dans `Matches.lua`
+- [x] Options (`UI/Options.lua`) et raccourci clavier (`Bindings.xml`)
+- [ ] Commandes (`Slash.lua`)
 - [ ] Relecture complète pour les valeurs secrètes
 - [ ] Documentation (`README.md`, `CHANGELOG.md`, `docs/`), `CLAUDE.md`, zip (`tools/build.sh`), rapport final
 
@@ -116,8 +117,13 @@ But : enrichir les statistiques (points par BG, temps de tag, durées) avec cell
 - [ ] Plafond de chaque semaine (hypothèse : un rang de plus par semaine à partir du rang 5). Est-il le même pour tous les personnages ?
 - [ ] L'identifiant d'un BG dans la liste du jeu (`mapID`) est-il le même que celui de l'instance (`GetInstanceInfo`) ?
 - [ ] Reprise des données à partir des vrais fichiers de HKF et de RPF.
-- [ ] Bouton de minicarte (forme et taille de la minicarte de Forever) et menu des add-ons (`AddonCompartmentFunc`).
+- [ ] Bouton de minicarte (forme et taille de la minicarte de Forever, textures `MiniMap-TrackingBorder` et `UI-Minimap-Background`) et menu des add-ons (`AddonCompartmentFunc`).
 - [ ] Les cadres `PVPRankFrame` et `CharacterFrameModeTabs` existent toujours sous ces noms.
+- [ ] Place du bouton sur la fenêtre JcJ : à droite de la colonne d'onglets, en bas. Il ne doit couvrir ni le panneau de HKF (en bas à gauche de la fenêtre JcJ) ni celui de RPF (à droite des onglets, en haut). Sinon, Maj + glisser le déplace, et la position est gardée.
+- [ ] Les quatre sons de l'alerte de tag existent (`SOUNDKIT` : `PVP_THROUGH_QUEUE` 8459, `READY_CHECK` 8960, `RAID_WARNING` 8959, `ALARM_CLOCK_WARNING_3` 12889) et s'entendent bien.
+- [ ] Le compte à rebours de l'alerte de tag (police `Fonts\FRIZQT__.TTF` en taille 26) est lisible.
+- [ ] Le texte du plafond atteint s'affiche au milieu de l'écran (`UIErrorsFrame`).
+- [ ] La page d'options (catégorie « Battle Ledger Forever ») défile bien, et la fenêtre ouverte depuis les options (« Ouvrir l'onglet Personnages ») passe bien devant.
 - [ ] Pour la 2.0 : un message d'add-on dans le BG après la fin du match est-il accepté ?
 
 ---
@@ -147,6 +153,13 @@ But : enrichir les statistiques (points par BG, temps de tag, durées) avec cell
 - **2026-12-08 : les matchs rangés sous `name:<nom>`** (matchs repris dont le BG n'est pas dans la liste du jeu) passent sous l'identifiant d'instance dès que ce BG est joué une fois.
 - **2026-12-08 : format des codes de partage** (décrit dans `docs/SHARE_CODE.md`) : nombres en base 36, champs séparés par `.` et `-`, somme de contrôle à la manière d'Adler-32 (additions seulement). Les valeurs de plusieurs joueurs se combinent pondérées par leur nombre de mesures : médiane pondérée pour les points et les temps de tag, moyenne pondérée pour les durées et l'honneur. Une avance d'horloge d'une heure au plus est acceptée. Les champs ajoutés plus tard à la fin d'un BG sont ignorés par cette version, pour qu'une 1.1 puisse en ajouter sans changer de format.
 - **2026-12-08 : messages sans pluriel à accorder** (« valeurs : 3 ») : `string.format` de Lua 5.1 n'accepte pas les arguments numérotés, et « 1 values » serait faux.
+- **2026-12-08 : interface dessinée à la main.** Onglets, menus, listes, barres et graphique sont faits de cadres simples et de textures de couleur, avec les seuls gabarits vérifiés sur Forever (`BackdropTemplate`, `UIPanelButtonTemplate`, `UICheckButtonTemplate`, `UIPanelScrollFrameTemplate`, `UIPanelCloseButton`). Les questions (supprimer un match, un personnage) passent par une petite fenêtre de l'add-on, pas par `StaticPopup`.
+- **2026-12-08 : fenêtre de 680 x 520 px, onglets construits à la première ouverture**, seul l'onglet visible est rafraîchi, et les événements sont regroupés (0,3 s) : rien ne clignote, les listes gardent leur place. L'historique n'a que 20 lignes réutilisées, ce qui reste fluide avec 5 000 matchs.
+- **2026-12-08 : onglet Personnages : clic droit sur une ligne** pour ignorer, suivre ou supprimer (avec confirmation). Des boutons sur chaque ligne auraient serré les neuf colonnes. Le personnage joué ne peut pas être supprimé (il serait recréé aussitôt), comme dans HKF.
+- **2026-12-08 : bouton de la fenêtre JcJ à droite de la colonne d'onglets, en bas**, pour ne couvrir ni le panneau de HKF (en bas à gauche) ni celui de RPF (à droite des onglets, en haut) pendant la première session où les deux sont encore activés. Son infobulle reprend le panneau de RPF. Sur un autre cadre (`/blf attach`), il se place à droite de ce cadre.
+- **2026-12-08 : compteur au milieu de l'écran par défaut** (un peu au-dessus du centre), désactivé par défaut comme dans HKF. Verrouillé, il laisse passer les clics. La ligne « séance » donne aussi l'honneur, comme le demande le cahier des charges.
+- **2026-12-08 : alerte de tag** : quatre sons au choix, joués sur le canal « Master » ; le second son ne joue que si le compte à rebours a été vu au-dessus de 10 s (pas deux sons d'affilée après un `/reload`). Le cadre se ferme à l'entrée dans le BG, quand l'invitation est refusée ou expire, ou au bout de 3 minutes si l'expiration est illisible.
+- **2026-12-08 : options ouvertes après le combat** si on les demande en combat (un seul message), comme HKF qui les refusait en combat. Ouverte depuis les options, la fenêtre principale passe devant elles le temps d'être affichée.
 - **2026-12-08 : travail dans le dépôt `LGentila/battle-legder-forever`.** C'est le seul dépôt attaché à la session (le nom contient une faute de frappe : « legder »). Le code, la documentation et les liens utilisent le nom prévu, `battle-ledger-forever` : il suffit de renommer le dépôt sur GitHub (Settings, General, Repository name) pour que tout corresponde ; GitHub redirige automatiquement l'ancien nom.
 
 ---

@@ -1001,6 +1001,28 @@ function World:Advance(seconds)
     self.uptime = startUptime + self.now
 end
 
+-- Moves the clock forward in steps and runs the OnUpdate scripts of the
+-- visible frames at each step, as the game does at every frame drawn.
+function World:Run(seconds, step)
+    step = step or 0.5
+    local done = 0
+    while done < seconds do
+        local dt = math.min(step, seconds - done)
+        self:Advance(dt)
+        done = done + dt
+        local copy = {}
+        for i, f in ipairs(self.frames) do
+            copy[i] = f
+        end
+        for _, f in ipairs(copy) do
+            local script = f.__scripts.OnUpdate
+            if script and f:IsVisible() then
+                script(f, dt)
+            end
+        end
+    end
+end
+
 function World:__NewTicker(interval, fn, iterations)
     assert(type(interval) == "number" and interval > 0, "C_Timer: invalid interval")
     local ticker = { interval = interval, iterations = iterations, count = 0, cancelled = false }
