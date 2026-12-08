@@ -12,9 +12,8 @@ Rédigé en français, pour l'utilisateur. Le code, le README et le CHANGELOG so
 
 - Version en cours : 1.0.0, **en cours de développement** (session du 2026-12-08).
 - Cahier des charges de la 1.0.0 : `docs/PROMPT-v1.md`.
-- Fait : kit copié dans le dépôt, simulation de l'API et lanceur de tests, TOC, `Bindings.xml`, `Locales.lua`, `Defaults.lua`, `Core.lua`, `Rank.lua`, `Battlegrounds.lua`, `Kills.lua`, `Queue.lua`, `Matches.lua`, `Stats.lua`, `Import.lua` (avec des données de test HKF et RPF inventées dans `tests/fixtures/`), `Share.lua`, `Export.lua`, et toute l'interface (`UI/` : fenêtre et six onglets, compteur, boutons, alertes, options), avec leurs tests (168 tests qui passent).
-- Les fichiers `Diagnostics.lua` et `Slash.lua` existent mais sont encore vides (le TOC les liste déjà).
-- En cours : commandes (`Slash.lua`) et diagnostic (`Diagnostics.lua`), puis tests des valeurs secrètes et de performance, documentation et zip.
+- Fait : kit copié dans le dépôt, simulation de l'API et lanceur de tests, TOC, `Bindings.xml`, `Locales.lua`, `Defaults.lua`, `Core.lua`, `Rank.lua`, `Battlegrounds.lua`, `Kills.lua`, `Queue.lua`, `Matches.lua`, `Stats.lua`, `Import.lua` (avec des données de test HKF et RPF inventées dans `tests/fixtures/`), `Share.lua`, `Export.lua`, toute l'interface (`UI/` : fenêtre et six onglets, compteur, boutons, alertes, options), les commandes (`Slash.lua`) et le diagnostic `/blf check` (`Diagnostics.lua`), avec leurs tests : 204 tests qui passent, dont une séance complète pour chaque type de valeur cachée (`tests/test_secret.lua`) et des mesures avec 3 000 et 5 000 matchs (`tests/test_perf.lua`).
+- En cours : documentation (`README.md`, `CHANGELOG.md`, `docs/`), `CLAUDE.md`, script du zip et rapport final.
 - Où reprendre : suivre le plan ci-dessous, case par case. Lancer les tests avec `lua5.1 tests/run.lua` (un nom en argument filtre les fichiers : `lua5.1 tests/run.lua matches`), et `luacheck .`.
 
 ---
@@ -34,14 +33,15 @@ Rédigé en français, pour l'utilisateur. Le code, le README et le CHANGELOG so
 - [x] Reprise des données HKF et RPF (`Import.lua`)
 - [x] Codes de partage (`Share.lua`, `docs/SHARE_CODE.md`) ; la fenêtre viendra avec l'interface
 - [x] Export CSV (`Export.lua`) ; la fenêtre viendra avec l'interface
-- [ ] Diagnostic `/blf check` et journal interne (`Diagnostics.lua`)
+- [x] Diagnostic `/blf check` et journal interne (`Diagnostics.lua`)
 - [x] Éléments d'interface réutilisables (`UI/Widgets.lua`)
 - [x] Fenêtre et onglets : Aperçu, Rangs, Champs de bataille, Historique, VH, Personnages (`UI/`)
 - [x] Compteur, bouton de minicarte, bouton JcJ, menu des add-ons (`UI/Counter.lua`, `UI/Buttons.lua`)
 - [x] Alerte de tag, alerte de plafond (`UI/Alerts.lua`) ; la ligne de fin de match est dans `Matches.lua`
 - [x] Options (`UI/Options.lua`) et raccourci clavier (`Bindings.xml`)
-- [ ] Commandes (`Slash.lua`)
-- [ ] Relecture complète pour les valeurs secrètes
+- [x] Commandes (`Slash.lua`)
+- [x] Relecture complète pour les valeurs secrètes : appels à l'API relus, arguments des événements vérifiés, et une séance complète (file, match, chaque fenêtre, chaque commande, sauvegarde) pour chaque type de valeur cachée, puis toutes à la fois (`tests/test_secret.lua`)
+- [x] Tests de performance avec 3 000 et 5 000 matchs (`tests/test_perf.lua`)
 - [ ] Documentation (`README.md`, `CHANGELOG.md`, `docs/`), `CLAUDE.md`, zip (`tools/build.sh`), rapport final
 
 ---
@@ -124,6 +124,9 @@ But : enrichir les statistiques (points par BG, temps de tag, durées) avec cell
 - [ ] Le compte à rebours de l'alerte de tag (police `Fonts\FRIZQT__.TTF` en taille 26) est lisible.
 - [ ] Le texte du plafond atteint s'affiche au milieu de l'écran (`UIErrorsFrame`).
 - [ ] La page d'options (catégorie « Battle Ledger Forever ») défile bien, et la fenêtre ouverte depuis les options (« Ouvrir l'onglet Personnages ») passe bien devant.
+- [ ] `/blf check` : la fenêtre s'ouvre avec tout le texte sélectionné, et Ctrl+C copie bien tout le texte.
+- [ ] Les commandes `/blf` et `/battleledger` ne sont pas déjà prises par un autre add-on installé.
+- [ ] Le raccourci clavier apparaît dans les raccourcis du jeu, sous « Battle Ledger Forever ».
 - [ ] Pour la 2.0 : un message d'add-on dans le BG après la fin du match est-il accepté ?
 
 ---
@@ -160,6 +163,10 @@ But : enrichir les statistiques (points par BG, temps de tag, durées) avec cell
 - **2026-12-08 : compteur au milieu de l'écran par défaut** (un peu au-dessus du centre), désactivé par défaut comme dans HKF. Verrouillé, il laisse passer les clics. La ligne « séance » donne aussi l'honneur, comme le demande le cahier des charges.
 - **2026-12-08 : alerte de tag** : quatre sons au choix, joués sur le canal « Master » ; le second son ne joue que si le compte à rebours a été vu au-dessus de 10 s (pas deux sons d'affilée après un `/reload`). Le cadre se ferme à l'entrée dans le BG, quand l'invitation est refusée ou expire, ou au bout de 3 minutes si l'expiration est illisible.
 - **2026-12-08 : options ouvertes après le combat** si on les demande en combat (un seul message), comme HKF qui les refusait en combat. Ouverte depuis les options, la fenêtre principale passe devant elles le temps d'être affichée.
+- **2026-12-08 : `/blf check` sans aucun nom de personnage ni caractère « | ».** Le texte est fait pour être collé dans un message public ; les personnages y sont comptés, jamais nommés. Le « | » est un caractère de code pour le jeu (couleurs, liens) : les séparateurs sont des « ; ». Le texte s'ouvre déjà sélectionné, prêt pour Ctrl+C.
+- **2026-12-08 : journal interne de 200 lignes**, gardé dans les variables sauvegardées, sans nom de personnage : il donne le contexte d'un problème dans `/blf check`.
+- **2026-12-08 : commandes.** `/blf forget` demande `/blf forget confirm`, parce que l'oubli des mesures ne s'annule pas. `/blf cta` accepte le numéro du BG dans la liste ou son nom, sans tenir compte des majuscules ni des accents, et `none` ou `auto`. `/blf log` montre les 10 derniers matchs par défaut, 50 au plus, pour ne pas noyer la discussion.
+- **2026-12-08 : chaque texte défini sert.** Un test vérifie que chaque texte de `Locales.lua` est utilisé par le code ; huit textes restés sans usage ont été retirés.
 - **2026-12-08 : travail dans le dépôt `LGentila/battle-legder-forever`.** C'est le seul dépôt attaché à la session (le nom contient une faute de frappe : « legder »). Le code, la documentation et les liens utilisent le nom prévu, `battle-ledger-forever` : il suffit de renommer le dépôt sur GitHub (Settings, General, Repository name) pour que tout corresponde ; GitHub redirige automatiquement l'ancien nom.
 
 ---
