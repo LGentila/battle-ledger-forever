@@ -262,7 +262,9 @@ local function Data(add)
     table.sort(outcomeText)
     add("data version %s; matches %d; queues %d (%s); weeks %d; characters %d (ignored %d)",
         Value(db.version), #db.matches, #db.queues, table.concat(outcomeText, ", "), weeks, characters, ignored)
-    add("matches waiting for their character (RPF): %d", ns.Import.PendingCount())
+    local waiting, shared = ns.Import.PendingParts()
+    add("matches waiting for their character (RPF): %d; first name shared by several characters: %d", waiting,
+        shared)
     for _, which in ipairs({ "hkf", "rpf" }) do
         local status = ns.Import.Status(which)
         local imported = type(status.imported) == "table" and status.imported or nil

@@ -84,7 +84,7 @@ One record per character key.
 | `class` | Class file name (`"WARRIOR"`), for the colors. |
 | `faction`, `level` | Last values read. |
 | `firstSeen`, `lastSeen` | First login with the add-on; last time seen (updated while playing and at logout). |
-| `kills` | Lifetime honorable kills, the last readable value (as Honorable Kills Forever). |
+| `kills` | Lifetime honorable kills, the last readable value (as Honorable Kills Forever). A 0 is kept: it tells a bank character from a fighter with the same first name. |
 | `days` | `["YYYY-MM-DD"] = honorable kills` of that game day; only days with at least one kill (the format of Honorable Kills Forever). |
 | `rank` | Last rank read: `rank`, `earned` (points into the rank), `threshold` (points of the rank), `total` (season total), `capRank`, `capTotal` (weekly cap), `maxRank`, `week` (week of the season), `weekKey`, `season`, `time`. |
 | `pending` | The match in progress, saved when entering the battleground so that it survives a `/reload` or a reconnection: the same fields as a match record (below) plus working fields (`enteredAt`, `startTotal`, `killsBefore`, `dayBefore`, ...). Removed once the match is recorded, or dropped after an hour. |
@@ -124,7 +124,7 @@ One record per match, oldest first. Beyond 5,000, the oldest are removed. Every 
 | `build`, `version` | Game build and add-on version. |
 | `imported`, `migrated` | `"rpf"` for a match taken from Rank Points Forever (`migrated` as in its data). |
 
-A match taken from Rank Points Forever whose character is not known yet has `char = "rpf:<Name>"` (its first name only, as Rank Points Forever saved it). It is linked to its character key when that character logs in; `imports.pendingRpf` counts these matches by first name.
+A match taken from Rank Points Forever whose character is not known yet, or cannot be told from another one with the same first name, has `char = "rpf:<Name>"` (its first name only, as Rank Points Forever saved it). At each login, it is linked to the only known character that can have played it: same faction, a level at least as high, and at least as many lifetime honorable kills as kills in the match. `imports.pendingRpf` counts these matches by first name.
 
 ## `queues`
 

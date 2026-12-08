@@ -77,7 +77,8 @@ end
 local function Tip(_, r)
     if r.pseudo then
         UI.TipTitle(r.name)
-        UI.TipLine(L.CHAR_RPF_TIP:format(r.rpfMatches or 0))
+        local shared = ns.Import.IsShared(ns.FirstName(r.key))
+        UI.TipLine((shared and L.CHAR_RPF_SHARED_TIP or L.CHAR_RPF_TIP):format(r.rpfMatches or 0))
         return
     end
     local name, color = UI.CharacterLabel(r.key)

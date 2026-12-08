@@ -123,7 +123,8 @@ T.test("everything is taken at the first launch", function()
     local chat = w:ChatText()
     T.contains(chat, "Data taken from Honorable Kills Forever: 7 characters, 9 days of honorable kills.")
     T.contains(chat, "Data taken from Rank Points Forever: 13 matches (0 already there), 4 weeks.")
-    T.contains(chat, "Matches waiting for their character to log in once: 5.")
+    T.contains(chat, "Matches waiting for their character to log in once: 2.")
+    T.contains(chat, "Matches whose character cannot be told from another one with the same first name: 3.")
     T.contains(chat, "You can now disable Rank Points Forever")
     T.contains(chat, "Honorable Kills Forever can stay enabled")
 end)
@@ -216,6 +217,143 @@ T.test("a first name shared by two characters: faction and level decide", functi
         end
     end
     T.ok(found, "listed in the Characters tab")
+end)
+
+-- A fighter and a bank character with the same first name, as Rank Points
+-- Forever saw them: one first name, before and after the realm hotfix.
+local function SharedFirstName()
+    local hkf = {
+        characters = {
+            ["Maren Ashdown"] = { name = "Maren", surname = "Ashdown", realm = "", class = "DRUID", kills = 2309,
+                days = { ["2026-12-05"] = 60, ["2026-12-07"] = 45 } },
+            ["Maren Coldbrook"] = { name = "Maren", surname = "Coldbrook", realm = "", class = "WARRIOR", kills = 0,
+                ignored = true },
+        },
+    }
+    local matches = {}
+    for i = 1, 6 do
+        matches[i] = {
+            time = NOW - i * DAY, start = NOW - i * DAY - 1300, char = i <= 2 and 1 or 2, bg = "Warsong Gulch",
+            key = "489", map = 489, result = i % 2 == 0 and "loss" or "win", gain = i % 2 == 0 and 25 or 100,
+            faction = "Horde", level = 59, hk = 10 + i, honor = 200,
+        }
+    end
+    local rpf = {
+        version = 2,
+        characters = { ["Maren-CAMWOW EU5 Realm 8 PvP"] = { id = 1 }, ["Maren-"] = { id = 2 } },
+        nextCharacterId = 2,
+        matches = matches,
+    }
+    return hkf, rpf
+end
+
+T.test("a first name shared with a bank character: the fighter gets the matches", function()
+    local hkf, rpf = SharedFirstName()
+    local w = WithSources({ hkf = hkf, rpf = rpf })
+    SetPlayer(w, "Maren", "Ashdown", "DRUID", "Horde", 60)
+    w.state.pvp.lifetime = 2400
+    Login(w)
+    local db = w.ns.db
+    -- Lifetime kills never go down: 0 kills cannot have played a match with kills.
+    T.eq(CountByChar(db.matches)["Maren Ashdown"], 6)
+    T.eq(db.imports.pendingRpf, nil)
+    w:Advance(4)
+    local chat = w:ChatText()
+    T.contains(chat, "Data taken from Rank Points Forever: 6 matches (0 already there), 0 weeks.")
+    T.notContains(chat, "waiting")
+    T.notContains(chat, "cannot be told")
+end)
+
+-- What the first build of 1.0.0 left: the bank character without its count
+-- of 0 kills, and the matches waiting under the first name.
+local function FirstBuildData(rpf)
+    local db = {
+        version = 1,
+        characters = {
+            ["Maren Ashdown"] = { name = "Maren", surname = "Ashdown", realm = "", class = "DRUID", kills = 2309 },
+            ["Maren Coldbrook"] = { name = "Maren", surname = "Coldbrook", realm = "", class = "WARRIOR",
+                ignored = true },
+        },
+        matches = {},
+        imports = { hkf = { time = NOW - DAY, characters = 2, days = 2 },
+            rpf = { time = NOW - DAY, matches = 6, duplicates = 0, weeks = 0, pending = 6 },
+            pendingRpf = { Maren = 6 } },
+    }
+    for i = 6, 1, -1 do
+        local m = rpf.matches[i]
+        table.insert(db.matches, {
+            time = m.time, start = m.start, char = "rpf:Maren", key = m.key, result = m.result, gain = m.gain,
+            faction = m.faction, level = m.level, hk = m.hk, imported = "rpf",
+        })
+    end
+    return db
+end
+
+T.test("matches left waiting by the first build are linked at the next login", function()
+    local hkf, rpf = SharedFirstName()
+    local w = WithSources({ hkf = hkf, rpf = rpf })
+    SetPlayer(w, "Maren", "Ashdown", "DRUID", "Horde", 60)
+    w.saved.BattleLedgerForeverDB = FirstBuildData(rpf)
+    w.state.pvp.lifetime = 2400
+    Login(w)
+    local db = w.ns.db
+    T.eq(db.characters["Maren Coldbrook"].kills, 0, "count taken again from HKF")
+    T.eq(CountByChar(db.matches)["Maren Ashdown"], 6)
+    T.eq(db.imports.pendingRpf, nil)
+    T.eq(#db.matches, 6, "nothing taken twice")
+    w:Advance(4)
+    local chat = w:ChatText()
+    T.contains(chat, "Matches of Rank Points Forever linked to their character: 6.")
+    T.notContains(chat, "Data taken from", "no new import")
+    T.eq(hkf.characters["Maren Coldbrook"].kills, 0, "HKF unchanged")
+end)
+
+T.test("first build data, HKF disabled: the bank character's first login decides", function()
+    local hkf, rpf = SharedFirstName()
+    local w = WithSources({ hkf = false, rpf = false })
+    SetPlayer(w, "Maren", "Ashdown", "DRUID", "Horde", 60)
+    w.saved.BattleLedgerForeverDB = FirstBuildData(rpf)
+    w.state.pvp.lifetime = 2400
+    Login(w)
+    local ns = w.ns
+    T.eq(select(2, ns.Import.PendingParts()), 6, "nothing tells them apart yet")
+    T.eq(CountByChar(ns.db.matches)["rpf:Maren"], 6)
+    SetPlayer(w, "Maren", "Coldbrook", "WARRIOR", "Horde", 60)
+    w.state.pvp.lifetime = 0
+    w:ClearChat()
+    w:Relog()
+    local db = w.ns.db
+    T.eq(db.characters["Maren Coldbrook"].kills, 0)
+    T.eq(CountByChar(db.matches)["Maren Ashdown"], 6)
+    T.eq(db.imports.pendingRpf, nil)
+    w:Advance(4)
+    T.contains(w:ChatText(), "Matches of Rank Points Forever linked to their character: 6.")
+    T.eq(hkf.characters["Maren Coldbrook"].kills, 0)
+end)
+
+T.test("two fighters with the same first name: the matches stay apart, said as such", function()
+    local w = WithSources()
+    Login(w)
+    local ns = w.ns
+    local waiting, shared = ns.Import.PendingParts()
+    T.eq(waiting, 2, "Delia: not known yet")
+    T.eq(shared, 3, "Elan: two characters, both with kills")
+    ns.UI.ShowTab("characters")
+    local page = ns.UI.Page("characters")
+    local row
+    for _, r in ipairs(page.list.rows) do
+        if r.item and r.item.key == "rpf:Elan" then
+            row = r
+        end
+    end
+    T.ok(row, "Elan (RPF) is listed")
+    w:Hover(row)
+    T.contains(w:TooltipText(), "several of your characters have this first name")
+    ns.UI.ShowTab("overview")
+    T.contains(w:VisibleText(ns.UI.frame), "cannot be told from another one with the same first name: 3")
+    w:Slash("/blf check")
+    T.contains(w.env.BattleLedgerForeverCheck.text,
+        "matches waiting for their character (RPF): 2; first name shared by several characters: 3")
 end)
 
 T.test("a character not known yet gets its matches at its first login", function()

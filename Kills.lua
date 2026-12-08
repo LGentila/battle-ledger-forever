@@ -282,7 +282,15 @@ local function Update()
 end
 K.Update = Update
 
-ns.Listen("LOGIN", Update)
+-- The count is saved as soon as the character is known, even when its name
+-- was hidden at login. Without a known character, the counts are still read
+-- for the display.
+ns.Listen("CHARACTER_READY", Update)
+ns.Listen("LOGIN", function()
+    if not ns.charKey then
+        Update()
+    end
+end)
 ns.RegisterEvent("PLAYER_PVP_KILLS_CHANGED", function()
     ns.Debounce("kills", 0.3, Update)
 end)

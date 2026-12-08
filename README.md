@@ -102,7 +102,7 @@ The folder must be named `BattleLedgerForever` exactly. A folder named after thi
 
 If an add-on was disabled at your first login, enable it for one session: its data is taken at the next login. You can also click **Import again** in the options. Nothing is ever counted twice.
 
-Rank Points Forever only saved the first name of each character. Its matches are linked to their character when that character logs in once (or right away when only one of your characters can have played them). Until then, they are listed as "Name (RPF)" in the Characters tab.
+Rank Points Forever only saved the first name of each character. Its matches go to the only one of your characters that can have played them: the only one with this first name, or the only one whose faction, level and lifetime honorable kills fit the match (a bank character with no kills is left out). A character Battle Ledger Forever doesn't know yet gets its matches when it logs in once. Until then, they are listed as "Name (RPF)" in the Characters tab; they also stay there when two characters with the same first name could both have played them.
 
 ## Share codes
 

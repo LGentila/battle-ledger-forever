@@ -340,9 +340,8 @@ local function WelcomeItems()
     if not imported then
         items[#items + 1] = { L.OV_IMPORT_NONE, C.GREY }
     end
-    local pending = ns.Import.PendingCount()
-    if pending > 0 then
-        items[#items + 1] = { L.IMPORT_RPF_PENDING:format(pending), C.GREY }
+    for _, line in ipairs(ns.Import.PendingLines({})) do
+        items[#items + 1] = { line, C.GREY }
     end
     return items
 end

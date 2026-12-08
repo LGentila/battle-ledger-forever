@@ -84,7 +84,11 @@ local function Candidates(firstName)
     return without
 end
 
--- The character a match belongs to, or nil when it can't be decided.
+-- The character a match belongs to, or nil when it can't be decided. A
+-- character is left out when it cannot have played the match: another
+-- faction, a lower level, or fewer honorable kills in its whole life than in
+-- this match alone (a level and a lifetime count never go down). The last
+-- rule tells a fighter from a bank character with the same first name.
 local function Pick(candidates, m)
     if #candidates == 1 then
         return candidates[1]
@@ -99,6 +103,10 @@ local function Pick(candidates, m)
         if ok and m.level and entry.level and m.level > entry.level then
             ok = false -- a character's level never goes down
         end
+        local lifetime, kills = tonumber(entry.kills), tonumber(m.hk)
+        if ok and lifetime and kills and kills > lifetime then
+            ok = false -- nor its lifetime count of honorable kills
+        end
         if ok then
             table.insert(fits, key)
         end
@@ -110,8 +118,7 @@ local function Pick(candidates, m)
 end
 
 -- Links the waiting RPF matches to their character when it can be decided.
--- onlyName: only the matches of this first name (the character logging in).
-function I.ResolvePending(onlyName)
+function I.ResolvePending()
     local db = ns.db
     if not db then
         return 0
@@ -121,18 +128,16 @@ function I.ResolvePending(onlyName)
         local char = m.char
         if type(char) == "string" and char:sub(1, 4) == "rpf:" and char:sub(5, 5) ~= "#" then
             local first = char:sub(5)
-            if not onlyName or first == onlyName then
-                local candidates = candidatesOf[first]
-                if not candidates then
-                    candidates = Candidates(first)
-                    candidatesOf[first] = candidates
-                end
-                local target = Pick(candidates, m)
-                if target then
-                    m.char = target
-                    ns.CharacterNumber(target)
-                    moved = moved + 1
-                end
+            local candidates = candidatesOf[first]
+            if not candidates then
+                candidates = Candidates(first)
+                candidatesOf[first] = candidates
+            end
+            local target = Pick(candidates, m)
+            if target then
+                m.char = target
+                ns.CharacterNumber(target)
+                moved = moved + 1
             end
         end
     end
@@ -163,12 +168,37 @@ function I.UpdatePending()
     return total
 end
 
-function I.PendingCount()
-    local total = 0
-    for _, n in pairs(ns.db and ns.db.imports.pendingRpf or {}) do
-        total = total + n
+-- True when several known characters have this first name: its waiting
+-- matches stay as they are until something tells the characters apart.
+function I.IsShared(firstName)
+    return ns.db ~= nil and #Candidates(firstName) > 1
+end
+
+-- The waiting matches in two groups: those of a first name no known
+-- character has (they wait for its first login), and those of a first name
+-- shared by several characters.
+function I.PendingParts()
+    local waiting, shared = 0, 0
+    for first, n in pairs(ns.db and ns.db.imports.pendingRpf or {}) do
+        if I.IsShared(first) then
+            shared = shared + n
+        else
+            waiting = waiting + n
+        end
     end
-    return total
+    return waiting, shared
+end
+
+-- The lines of the summary about the waiting matches.
+function I.PendingLines(lines)
+    local waiting, shared = I.PendingParts()
+    if waiting > 0 then
+        table.insert(lines, L.IMPORT_RPF_PENDING:format(waiting))
+    end
+    if shared > 0 then
+        table.insert(lines, L.IMPORT_RPF_SHARED:format(shared))
+    end
+    return lines
 end
 
 ---------------------------------------------------------------------------
@@ -238,8 +268,10 @@ function I.ImportHKF(source)
                 target.realm = entry.realm
             end
             target.class = target.class or ns.String(entry.class)
-            local kills = tonumber(entry.kills)
-            if kills and kills > (tonumber(target.kills) or 0) then
+            -- The highest count; a 0 counts too: it tells a bank character
+            -- from a fighter with the same first name.
+            local kills, known = tonumber(entry.kills), tonumber(target.kills)
+            if kills and kills >= 0 and (not known or kills > known) then
                 target.kills = kills
             end
             if type(entry.days) == "table" then
@@ -265,6 +297,25 @@ function I.ImportHKF(source)
         days = days }
     ns.Log("import", "Honorable Kills Forever: %d characters, %d days", characters, days)
     return characters, days
+end
+
+-- The first build of 1.0.0 left out the counts of 0 kills, needed to tell a
+-- bank character from a fighter: a missing count is taken from HKF while its
+-- data is there. Never changes a count already known.
+function I.FillMissingKills(source)
+    local filled = 0
+    for key, entry in pairs(type(source.characters) == "table" and source.characters or {}) do
+        local target = type(key) == "string" and ns.db.characters[key]
+        local kills = type(entry) == "table" and tonumber(entry.kills)
+        if type(target) == "table" and target.kills == nil and kills and kills >= 0 then
+            target.kills = kills
+            filled = filled + 1
+        end
+    end
+    if filled > 0 then
+        ns.Log("import", "Honorable Kills Forever: %d missing kill counts taken", filled)
+    end
+    return filled
 end
 
 ---------------------------------------------------------------------------
@@ -511,11 +562,9 @@ function I.Run(manual)
         didHkf = true
     end
     if rpf and (manual or not db.imports.rpf) then
-        local added, duplicates, weeks, pending = I.ImportRPF(rpf)
+        local added, duplicates, weeks = I.ImportRPF(rpf)
         table.insert(lines, L.IMPORT_RPF:format(added, duplicates, weeks))
-        if pending > 0 then
-            table.insert(lines, L.IMPORT_RPF_PENDING:format(pending))
-        end
+        I.PendingLines(lines)
         didRpf = true
     end
     if didRpf then
@@ -595,11 +644,18 @@ ns.Listen("DB_READY", function()
     if done then
         I.messages = lines
     end
+    local hkf = Source("HonorableKillsForeverDB")
+    if hkf and ns.db.imports.hkf then
+        I.FillMissingKills(hkf)
+    end
 end)
 
+-- Every first name, not only the character's: the one logging in can tell
+-- apart the characters of a shared first name, and data taken by an older
+-- version gets the newer rules. Kills.lua loads first: the character's
+-- lifetime count is already saved.
 ns.Listen("CHARACTER_READY", function()
-    local info = ns.charInfo
-    local moved = info and I.ResolvePending(info.name) or 0
+    local moved = I.ResolvePending()
     if moved > 0 then
         table.insert(I.messages, L.IMPORT_LINKED:format(moved))
     end

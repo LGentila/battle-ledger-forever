@@ -195,6 +195,7 @@ T.test("hidden name at login: the character is read after combat", function()
     w:SetSecret("name", false)
     w:Fire("PLAYER_REGEN_ENABLED")
     T.eq(w.ns.charKey, "Testchar Brightwood")
+    T.eq(w.ns.Char().kills, 1200, "its lifetime kills are saved at once")
 end)
 
 T.test("the session starts at login, not at a reload", function()
