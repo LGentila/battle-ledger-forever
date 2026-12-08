@@ -48,7 +48,7 @@ end
 
 -- Builds many matches quickly, for the performance tests.
 function H.ManyMatches(count, base)
-    local keys = { "489", "529", "2900", "30" }
+    local keys = { "489", "529", "2997", "30" }
     local results = { "win", "loss", "win", "loss", "win", "draw", "left" }
     local chars = { "Testchar Brightwood", "Ardan Stonebrook", "Brisa Vale" }
     local list = {}

@@ -57,10 +57,12 @@ local TEXTS = {
         "Estimation du forum (Goulet des Chanteguerres, novembre 2026)." },
     SRC_ESTIMATE = { "Cautious estimate, until you have measures.",
         "Estimation prudente, en attendant tes mesures." },
-    SEED_RPF2611 = { "measured by Rank Points Forever in November 2026",
-        "mesurée par Rank Points Forever en novembre 2026" },
-    NOTE_AV_ZERO = { "A bug report of 14 November 2026 said Alterac Valley gave 0 point.",
-        "Un rapport de bug du 14 novembre 2026 disait que la vallée d'Alterac donnait 0 point." },
+    SRC_DEFAULT_COUNT = { "Built-in starting value: %s (matches: %d).",
+        "Valeur de départ intégrée : %s (matchs : %d)." },
+    SEED_RPF2612 = { "median measured by Rank Points Forever at one player's, from 15 November to 8 December 2026",
+        "médiane mesurée par Rank Points Forever chez un joueur, du 15 novembre au 8 décembre 2026" },
+    NOTE_AV_ZERO = { "Alterac Valley gave 0 point in each of the 27 matches measured, won or lost (November and December 2026). Never measured during its Call to Arms.",
+        "La vallée d'Alterac a donné 0 point dans chacun des 27 matchs mesurés, gagnés ou perdus (novembre et décembre 2026). Jamais mesurée pendant son appel aux armes." },
 
     ---------------------------------------------------------------------------
     -- End of match line, cap

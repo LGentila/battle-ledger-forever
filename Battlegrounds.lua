@@ -55,8 +55,9 @@ function B.Name(key)
     return listNames[key] or key
 end
 
--- Key of a battleground name: the key already used for it, else its entry
--- in the game's list, else the instance identifier the built-in values know.
+-- Key of a battleground name: the key already used for it, else the
+-- instance identifier the built-in values know (the identifier of the game's
+-- list may not be the instance's), else its entry in the game's list.
 function B.KeyForName(name)
     local db = ns.db
     if not ns.String(name) then
@@ -80,15 +81,15 @@ function B.KeyForName(name)
             end
         end
     end
+    local seed = ns.D.FindBattleground(nil, name)
+    if seed and seed.instanceID then
+        return tostring(seed.instanceID)
+    end
     for _, bg in ipairs(B.ReadList()) do
         if bg.listMapID and ns.Fold(bg.name) == folded then
             local alias = db and db.bgAliases[tostring(bg.listMapID)]
             return type(alias) == "string" and alias or tostring(bg.listMapID)
         end
-    end
-    local seed = ns.D.FindBattleground(nil, name)
-    if seed and seed.instanceID then
-        return tostring(seed.instanceID)
     end
     return nil
 end

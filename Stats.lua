@@ -119,11 +119,11 @@ function S.Points(key, name, result, cta)
             return value, "community", count, contributors
         end
     end
-    local value, source = ns.D.Points(key, name, result, cta)
+    local value, source, count = ns.D.Points(key, name, result, cta)
     if source == "forum" then
         return value, "forum", 0, source
     end
-    return value, "default", 0, source
+    return value, "default", count, source
 end
 
 ---------------------------------------------------------------------------
@@ -198,6 +198,16 @@ local function MatchAverages()
     end)
 end
 
+-- A built-in value of the battleground: value, "default", count, source
+-- key; nil when there is none.
+local function BuiltIn(key, field, result)
+    local value, source, count = ns.D.Value(key, key and ns.BG.Name(key), field, result)
+    if value then
+        return value, "default", count, source
+    end
+    return nil
+end
+
 -- Average match duration (as the game reports it): value, source, count.
 function S.Duration(key)
     local a = MatchAverages()[key or ""]
@@ -209,6 +219,10 @@ function S.Duration(key)
         if value then
             return value, "community", count, contributors
         end
+    end
+    local value, source, count, detail = BuiltIn(key, "duration")
+    if value then
+        return value, source, count, detail
     end
     return ns.D.MATCH_DURATION, "estimate", 0
 end
@@ -222,8 +236,15 @@ function S.TimeInBattleground(key)
     if a and a.inN > 0 then
         return a.inSum / a.inN + ns.D.SCOREBOARD_TIME, "measured", a.inN
     end
-    local duration, source, count = S.Duration(key)
-    return duration + ns.D.SCOREBOARD_TIME, source, count
+    local duration, source, count, detail = S.Duration(key)
+    if source == "default" or source == "estimate" then
+        -- Built-in: the time from entering to the end, when it is known.
+        local inBG, inSource, inCount, inDetail = BuiltIn(key, "inBG")
+        if inBG then
+            return inBG + ns.D.SCOREBOARD_TIME, inSource, inCount, inDetail
+        end
+    end
+    return duration + ns.D.SCOREBOARD_TIME, source, count, detail
 end
 
 -- Average honor of a result: value, source, count.
@@ -238,6 +259,10 @@ function S.Honor(key, result)
         if value then
             return value, "community", count, contributors
         end
+    end
+    local value, source, count, detail = BuiltIn(key, "honor", result)
+    if value then
+        return value, source, count, detail
     end
     return ns.D.HONOR[result] or 0, "estimate", 0
 end

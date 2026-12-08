@@ -8,7 +8,7 @@ First release. Battle Ledger Forever replaces Rank Points Forever and takes its 
 
 - **Window with six tabs**: Overview, Ranks, Battlegrounds, History, Kills and Characters. It opens with `/blf`, the minimap button, the button on the PvP window, the game's add-on menu or a key binding.
 - **Rank points of each battleground**: points of a win and of a loss (median of your last 3 measures, in and out of the Call to Arms), wins needed for the next rank, rank points per hour, smoothed win rate, and the best battleground in green. Tooltips say where each value comes from.
-- **Built-in starting values**, replaced by your own measures as you play: nothing shows "?" at the first login.
+- **Built-in starting values** (medians of 46 matches measured with Rank Points Forever), replaced by your own measures as you play: nothing shows "?" at the first login.
 - **Weekly cap**: points left, wins, matches and hours to reach it, an alert when it is reached, and a reminder at login. Past weeks with their cap and Call to Arms.
 - **Call to Arms** read in the game's calendar, a late calendar fixing the matches already recorded, and `/blf cta` to set it yourself until the weekly reset.
 - **Match recording**: result, rank points, honor, honorable kills, killing blows, deaths, damage, healing, duration, queue time, group, level and faction. A match survives a `/reload` or a reconnection. Matches whose points may have been cut by the weekly cap are kept but never used as measures.

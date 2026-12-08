@@ -5,9 +5,9 @@
 -- measure of yours nor a value from the community (share codes). Each one has
 -- its source and date. Values in grey in the window come from here.
 --
--- Battlegrounds are found here by their English and French names, because
--- their instance identifiers are not all known yet. The logic never takes the
--- list of battlegrounds from this file: it reads it from the game.
+-- Battlegrounds are found here by their instance identifier or by their
+-- English and French names. The logic never takes the list of battlegrounds
+-- from this file: it reads it from the game.
 
 local _, ns = ...
 
@@ -48,47 +48,77 @@ end
 -- Rank points per match
 ---------------------------------------------------------------------------
 -- Forum estimates (Blizzard forums, Warsong Gulch, November 2026). Blizzard
--- has not published official numbers.
+-- has not published official numbers. The matches of rpf2612 (below) gave
+-- the same values, except in Alterac Valley.
 D.FORUM_POINTS = {
     normal = { win = 100, loss = 25 },
     cta = { win = 150, loss = 35 },
 }
 
--- Starting values per battleground, when something better than the forum
--- estimate is known. source: key of the label shown in tooltips.
---   rpf2611: measured by Rank Points Forever at the user's, November 2026:
---            win at Warsong Gulch during the Call to Arms, 1,740 -> 1,890.
+-- Starting values per battleground. source: key of the label shown in
+-- tooltips (SEED_<source>); count: number of matches behind the value.
+--   rpf2612: medians of the 46 matches measured by Rank Points Forever at one
+--            player's, from 15 November to 8 December 2026 (data sent by
+--            the user, without any name). Points: the only values seen for
+--            each battleground, result and Call to Arms. Instance
+--            identifiers: GetInstanceInfo() in the battleground.
+local function Measured(value, count)
+    return { value = value, source = "rpf2612", count = count }
+end
+
 D.BATTLEGROUNDS = {
     {
         names = { "Warsong Gulch", "Goulet des Chanteguerres" },
-        instanceID = nil, -- not verified on Forever: /blf check shows it
+        instanceID = 489,
         minLevel = 10,
-        points = { cta = { win = { value = 150, source = "rpf2611" } } },
+        points = {
+            normal = { loss = Measured(25, 1) },
+            cta = { win = Measured(150, 7), loss = Measured(35, 5) },
+        },
+        duration = Measured(792, 13), -- as the game reports it, in seconds
+        inBG = Measured(909, 13), -- from entering to the end of the match
+        honor = { win = Measured(214, 7), loss = Measured(50, 6) },
     },
     {
-        names = { "Arathi Basin", "Bassin Arathi" },
-        instanceID = nil,
+        -- "Bassin d'Arathi" in the game, "Bassin Arathi" in some texts.
+        names = { "Arathi Basin", "Bassin d'Arathi", "Bassin Arathi" },
+        instanceID = 529,
         minLevel = 20,
+        points = { normal = { win = Measured(100, 1) } },
+        duration = Measured(1372, 1),
+        inBG = Measured(1487, 1),
+        honor = { win = Measured(523, 1) },
     },
     {
         names = { "Darkspear Islands", "\195\142les des Sombrelances" }, -- Îles des Sombrelances, Forever only
-        instanceID = nil,
+        instanceID = 2997,
+        points = { cta = { win = Measured(150, 4), loss = Measured(35, 1) } },
+        duration = Measured(1068, 5),
+        inBG = Measured(997, 5),
+        honor = { win = Measured(930, 4), loss = Measured(284, 1) },
     },
     {
         names = { "Alterac Valley", "Vall\195\169e d'Alterac" },
-        instanceID = nil,
+        instanceID = 30,
         minLevel = 51,
-        -- A bug report of 14 November 2026 said Alterac Valley gave 0 point:
-        -- shown in the tooltip, the forum estimate is kept until measured.
+        -- 0 point in each of the 27 matches, won or lost (a bug report of 14
+        -- November 2026 said so too): said in the tooltip. Never measured
+        -- during its Call to Arms: the forum estimate stays.
+        points = { normal = { win = Measured(0, 14), loss = Measured(0, 13) } },
+        duration = Measured(847, 27),
+        inBG = Measured(967, 27),
+        honor = { win = Measured(296, 14), loss = Measured(261, 13) },
         note = "AV_ZERO",
     },
 }
 
--- Cautious values so that points per hour can be computed from the start.
-D.QUEUE_TIME = 300      -- 5 min in queue (estimate)
+-- Cautious values for a battleground without built-in values, so that
+-- points per hour can be computed from the start.
+D.QUEUE_TIME = 300      -- 5 min in queue (estimate: Rank Points Forever did not measure it)
 D.MATCH_DURATION = 1200 -- 20 min of match (estimate)
 D.SCOREBOARD_TIME = 45  -- time between the end of the match and leaving
-D.HONOR = { win = 240, loss = 160 } -- one match measured by RPF: 244 honor
+-- Honor: medians of the 46 matches of rpf2612, every battleground together.
+D.HONOR = { win = 294, loss = 240 }
 
 ---------------------------------------------------------------------------
 -- Lookups
@@ -112,15 +142,30 @@ function D.FindBattleground(key, name)
     return nil
 end
 
--- Points for a result: value, source key ("rpf2611", "forum").
+-- Points for a result: value, source key ("rpf2612", "forum"), number of
+-- matches behind the value.
 function D.Points(key, name, result, cta)
     local bg = D.FindBattleground(key, name)
     local slot = bg and bg.points and bg.points[cta and "cta" or "normal"]
     local seed = slot and slot[result]
     if seed then
-        return seed.value, seed.source
+        return seed.value, seed.source, seed.count or 0
     end
-    return D.FORUM_POINTS[cta and "cta" or "normal"][result], "forum"
+    return D.FORUM_POINTS[cta and "cta" or "normal"][result], "forum", 0
+end
+
+-- A built-in value of a battleground ("duration", "inBG", or "honor" with a
+-- result): value, source key, number of matches; nil when there is none.
+function D.Value(key, name, field, result)
+    local bg = D.FindBattleground(key, name)
+    local seed = bg and bg[field]
+    if seed and result then
+        seed = seed[result]
+    end
+    if type(seed) == "table" then
+        return seed.value, seed.source, seed.count or 0
+    end
+    return nil
 end
 
 ---------------------------------------------------------------------------

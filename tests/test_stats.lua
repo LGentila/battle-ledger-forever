@@ -61,14 +61,25 @@ T.test("points: median of the last 3 measures, per battleground and Call to Arms
     local v, src, n, detail = S.Points("489", "Warsong Gulch", "win", true)
     T.eq(v, 150, "built-in value of the Call to Arms win")
     T.eq(src, "default")
-    T.eq(n, 0)
-    T.eq(detail, "rpf2611")
-    v, src = S.Points("2900", "Darkspear Islands", "loss", false)
+    T.eq(n, 7, "matches behind the built-in value")
+    T.eq(detail, "rpf2612")
+    v, src = S.Points("2997", "Darkspear Islands", "loss", false)
     T.eq(v, 25)
-    T.eq(src, "forum")
-    v, src = S.Points("2900", "Darkspear Islands", "win", true)
+    T.eq(src, "forum", "never measured outside its Call to Arms")
+    v, src, n = S.Points("2997", "Darkspear Islands", "win", true)
     T.eq(v, 150)
-    T.eq(src, "forum")
+    T.eq(src, "default")
+    T.eq(n, 4)
+    v, src, n = S.Points("30", "Alterac Valley", "win", false)
+    T.eq(v, 0, "Alterac Valley: 0 point in 27 matches")
+    T.eq(src, "default")
+    T.eq(n, 14)
+    v, src = S.Points("30", "Alterac Valley", "win", true)
+    T.eq(v, 150)
+    T.eq(src, "forum", "never measured during its Call to Arms")
+    v, src = S.Points("2900", "\195\142les des Sombrelances", "win", true)
+    T.eq(v, 150, "found by its French name too")
+    T.eq(src, "default")
     T.eq(S.Points("529", "Arathi Basin", "win", false), 75, "each battleground on its own")
 end)
 
@@ -155,26 +166,54 @@ T.test("points per hour, matches and hours for the next rank, best battleground"
     T.near(wsg.hoursNeeded, 11 * 1300 / 3600)
     T.eq(wsg.capWins, 48)
     T.eq(wsg.capMatches, 70)
-    T.near(wsg.honorWin, 240)
-    T.near(wsg.hph, (0.6 * 240 + 0.4 * 160) * 3600 / 1300)
+    T.near(wsg.honorWin, 214, nil, "built-in honor of Warsong Gulch")
+    T.near(wsg.hph, (0.6 * 214 + 0.4 * 50) * 3600 / 1300)
     local ab = Row(v, "529")
     T.near(ab.expected, 62.5)
-    T.near(ab.cycle, 300 + 1200 + 45)
-    T.near(ab.pph, 62.5 * 3600 / 1545)
+    T.near(ab.cycle, 300 + 1487 + 45, nil, "built-in time in Arathi Basin")
+    T.near(ab.pph, 62.5 * 3600 / 1832)
     T.eq(v.best, wsg)
     T.ok(v.bestSet[wsg])
     T.no(v.bestSet[ab])
     T.no(Row(v, "30").canEnter, "Alterac Valley shown, not chosen")
 end)
 
-T.test("all battlegrounds worth the same: no best one", function()
+T.test("no match yet: built-in values, the shortest battleground first", function()
     local w = WithData({})
-    local v = w.ns.Stats.RankView()
-    T.eq(v.best, nil)
+    local S = w.ns.Stats
+    local v = S.RankView()
     T.eq(#v.rows, 4)
     for _, row in ipairs(v.rows) do
-        T.ok(row.win and row.loss and row.pph and row.winsNeeded, "values from the start for " .. row.name)
+        T.ok(row.win and row.loss and row.pph, "values from the start for " .. row.name)
+        T.ok(row.win == 0 or row.winsNeeded, "wins needed for " .. row.name)
     end
+    T.eq(Row(v, "30").winsNeeded, nil, "0 point a match: no number of wins (a dash)")
+    -- Same points everywhere (forum estimates), but a Warsong Gulch match is
+    -- the shortest of the built-in times.
+    local wsg = Row(v, "489")
+    T.near(wsg.stay, 909 + 45)
+    T.eq(select(2, S.TimeInBattleground("489")), "default")
+    T.eq(select(3, S.TimeInBattleground("489")), 13)
+    T.near(Row(v, "2997").stay, 997 + 45)
+    T.eq(v.best, wsg)
+    T.eq(Row(v, "30").win, 0, "Alterac Valley: built-in 0 point")
+    local value, source, count, detail = S.Duration("30")
+    T.eq(value, 847)
+    T.eq(source, "default")
+    T.eq(count, 27)
+    T.eq(detail, "rpf2612")
+    T.eq(S.Honor("2997", "win"), 930)
+    T.eq(select(2, S.Duration("name:Eye of the Storm")), "estimate", "no built-in value: cautious estimate")
+    T.eq(S.Duration("name:Eye of the Storm"), 1200)
+    T.eq(S.Honor("name:Eye of the Storm", "loss"), 240)
+end)
+
+T.test("battlegrounds worth the same: no best one", function()
+    local S = H.LoggedIn().ns.Stats
+    local function Same()
+        return { canEnter = true, pph = 100, win = 100, loss = 25, lossesNeeded = 4 }
+    end
+    T.eq(S.PickBest({ Same(), Same(), Same() }, false), nil)
 end)
 
 T.test("Call to Arms battleground: its points and the best pick", function()
@@ -194,8 +233,8 @@ T.test("weekly cap reached: no points per hour, best by honor per hour", functio
     local w = H.World()
     w.state.rank.total = 6750
     w.saved.BattleLedgerForeverDB = { version = 1, matches = {
-        H.Match({ key = "2900", result = "win", gain = 100, honor = 900 }),
-        H.Match({ key = "2900", result = "loss", gain = 25, honor = 700 }),
+        H.Match({ key = "2997", result = "win", gain = 100, honor = 900 }),
+        H.Match({ key = "2997", result = "loss", gain = 25, honor = 700 }),
     } }
     w:Login()
     local v = w.ns.Stats.RankView()
@@ -203,8 +242,8 @@ T.test("weekly cap reached: no points per hour, best by honor per hour", functio
     for _, row in ipairs(v.rows) do
         T.eq(row.pph, 0)
     end
-    T.eq(v.best.key, "2900")
-    T.near(Row(v, "2900").honorWin, 900)
+    T.eq(v.best.key, "2997")
+    T.near(Row(v, "2997").honorWin, 900)
 end)
 
 T.test("a rank up guaranteed in one match comes first on a tie", function()

@@ -120,6 +120,8 @@ Imported values are kept apart from your own statistics. They are used, until yo
 **Where do the values come from?**
 For each value (points, queue time, duration, honor), the add-on uses the best source it has: your own measures, then the values of the community (share codes), then built-in starting values, then an estimate from the forums. The tooltip of each value tells you where it comes from.
 
+The built-in starting values are the medians of 46 matches measured with Rank Points Forever from 15 November to 8 December 2026: points, durations, honor and the identifier of each battleground. In these matches, Alterac Valley gave 0 rank point, won or lost. Queue times were not measured: 5 minutes until you have your own.
+
 **Why are some values grey?**
 They are estimates. They turn white once you have measured them yourself: after a few matches in that battleground.
 

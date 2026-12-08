@@ -749,6 +749,8 @@ function Mock.DefaultState(opts)
         serverOffset = 0,
         instance = nil,
         zone = "Elwynn Forest",
+        -- The game's list. Its identifiers may not be the instances': Darkspear
+        -- Islands has 2900 here (invented), its instance is 2997.
         battlegrounds = {
             { name = "Warsong Gulch", mapID = 489, canEnter = true },
             { name = "Arathi Basin", mapID = 529, canEnter = true },

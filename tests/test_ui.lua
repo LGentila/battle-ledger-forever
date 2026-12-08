@@ -172,6 +172,19 @@ T.test("ranks: one row per battleground, tooltips with the sources", function()
     w:Hover(page.rows[1])
     CheckTip(w, "rank row tooltip")
     T.contains(w:TooltipText(), "Forum estimate")
+    local av
+    for _, row in ipairs(page.rows) do
+        if row.data and row.data.key == "30" then
+            av = row
+        end
+    end
+    T.ok(av, "Alterac Valley has a row")
+    w:Hover(av)
+    CheckTip(w, "Alterac Valley tooltip")
+    local tip = w:TooltipText()
+    T.contains(tip, "Built-in starting value: median measured by Rank Points Forever at one player's, "
+        .. "from 15 November to 8 December 2026 (matches: 14).")
+    T.contains(tip, "Alterac Valley gave 0 point in each of the 27 matches measured")
 end)
 
 T.test("ranks: the Call to Arms menu sets the battleground until the reset", function()

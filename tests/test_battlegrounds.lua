@@ -12,8 +12,11 @@ end
 T.test("the list comes from the game", function()
     local w = H.LoggedIn()
     local shown, all = w.ns.BG.List()
-    T.eq(Keys(all), "489,529,2900,30")
-    T.eq(Keys(shown), "489,529,2900", "battlegrounds the character cannot enter are left out")
+    -- Darkspear Islands: the list says 2900, the built-in values know its
+    -- instance (2997): a battleground never played already has its key.
+    T.eq(Keys(all), "489,529,2997,30")
+    T.eq(all[3].listMapID, 2900)
+    T.eq(Keys(shown), "489,529,2997", "battlegrounds the character cannot enter are left out")
     T.eq(all[1].name, "Warsong Gulch")
     T.ok(all[1].seed, "built-in values found by name")
     T.eq(all[4].canEnter, false)
@@ -30,7 +33,7 @@ T.test("a battleground played once gets its instance key", function()
     T.eq(ns.db.matches[1].key, "1191", "the instance identifier is the key")
     T.eq(ns.db.bgAliases["489"], "1191", "the list's identifier is linked to it")
     local _, all = ns.BG.List()
-    T.eq(Keys(all), "1191,529,2900,30")
+    T.eq(Keys(all), "1191,529,2997,30")
     T.eq(ns.BG.Name("1191"), "Warsong Gulch")
 end)
 
@@ -49,11 +52,11 @@ T.test("battlegrounds typed by the player", function()
     local BG = w.ns.BG
     T.eq(BG.FindByArg("warsong").key, "489")
     T.eq(BG.FindByArg("2").key, "529")
-    T.eq(BG.FindByArg("DARKSPEAR").key, "2900")
+    T.eq(BG.FindByArg("DARKSPEAR").key, "2997")
     T.eq(BG.FindByArg("nothing"), nil)
     T.eq(BG.FindByArg(""), nil)
     w.state.battlegrounds[3].name = "\195\142les des Sombrelances"
-    T.eq(BG.FindByArg("iles des sombre").key, "2900", "accents ignored")
+    T.eq(BG.FindByArg("iles des sombre").key, "2997", "accents ignored")
 end)
 
 T.test("Call to Arms found in the calendar", function()
@@ -73,7 +76,7 @@ T.test("Call to Arms in a French client", function()
     local w = H.World({ locale = "frFR" })
     w.state.battlegrounds = {
         { name = "Goulet des Chanteguerres", mapID = 489 },
-        { name = "Bassin Arathi", mapID = 529 },
+        { name = "Bassin d'Arathi", mapID = 529 },
         { name = "\195\142les des Sombrelances", mapID = 2900 },
     }
     w:AddCalendarHoliday("Appel aux armes : goulet des Chanteguerres", "2026-12-04", "2026-12-09")

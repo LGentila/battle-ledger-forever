@@ -99,7 +99,7 @@ T.test("everything is taken at the first launch", function()
     T.eq(full.week, W0)
     T.eq(full.build, "1.60.1.64321")
     T.ok(db.matches[13].capped)
-    T.eq(db.bgNames["2900"], "Darkspear Islands")
+    T.eq(db.bgNames["2997"], "Darkspear Islands")
 
     -- Weeks, the Call to Arms set by hand, the date of /rpf forget.
     T.eq(db.weeks[W0].capRank, 6)

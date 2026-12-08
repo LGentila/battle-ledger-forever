@@ -17,7 +17,7 @@ local function BigWorld(count)
         table.insert(db.matches, m)
     end
     -- As many finished queues as the add-on keeps (3,000).
-    local keys = { "489", "529", "2900", "30" }
+    local keys = { "489", "529", "2997", "30" }
     for i = 1, 3000 do
         local t = base + i * 1800
         table.insert(db.queues, {

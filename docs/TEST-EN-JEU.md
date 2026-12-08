@@ -62,7 +62,7 @@ Tout n'est pas à faire le même soir. Les parties 1 à 5 sont les plus importan
 - [ ] **Historique** : le match y est, avec le temps de tag, les coups fatals, les morts, l'honneur, les dégâts et les soins.
 - [ ] Fais un `/reload` pendant un match : le match est quand même enregistré à la fin.
 - [ ] Quitte un BG avant la fin : le match est enregistré comme « Quitté ».
-- [ ] Note les points d'une victoire et d'une défaite dans chaque BG joué, surtout la **Vallée d'Alterac** (un rapport disait 0 point), le **Bassin Arathi** et les **Îles des Sombrelances**.
+- [ ] Note les points des cas encore jamais mesurés : une **victoire au Goulet** hors appel aux armes, une **défaite au Bassin d'Arathi**, les **Îles des Sombrelances** hors appel aux armes, et la **Vallée d'Alterac** pendant son appel aux armes (hors appel aux armes, 27 matchs y ont donné 0 point).
 - [ ] Si tu joues avec un personnage d'un autre niveau : les points changent-ils ?
 
 ## 6. Appel aux armes

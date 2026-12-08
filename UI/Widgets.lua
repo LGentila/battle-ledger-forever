@@ -97,6 +97,9 @@ function UI.SourceText(source, count, detail)
         return L.SRC_COMMUNITY:format(count, tonumber(detail) or 0)
     elseif source == "default" then
         local label = type(detail) == "string" and L["SEED_" .. detail:upper()] or L.UNKNOWN
+        if count > 0 then
+            return L.SRC_DEFAULT_COUNT:format(label, count)
+        end
         return L.SRC_DEFAULT:format(label)
     elseif source == "forum" then
         return L.SRC_FORUM
