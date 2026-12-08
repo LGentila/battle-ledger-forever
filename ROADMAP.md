@@ -10,11 +10,12 @@ Rédigé en français, pour l'utilisateur. Le code, le README et le CHANGELOG so
 
 *À remplir et tenir à jour par l'agent en cours : ce qui est fait, ce qui est en cours, ce qui reste, et où reprendre si la session s'arrête.*
 
-- Version en cours : 1.0.0, **en cours de développement** (session du 2026-12-08).
+- Version en cours : 1.0.0, **terminée, à tester en jeu** (session du 2026-12-08).
 - Cahier des charges de la 1.0.0 : `docs/PROMPT-v1.md`.
 - Fait : kit copié dans le dépôt, simulation de l'API et lanceur de tests, TOC, `Bindings.xml`, `Locales.lua`, `Defaults.lua`, `Core.lua`, `Rank.lua`, `Battlegrounds.lua`, `Kills.lua`, `Queue.lua`, `Matches.lua`, `Stats.lua`, `Import.lua` (avec des données de test HKF et RPF inventées dans `tests/fixtures/`), `Share.lua`, `Export.lua`, toute l'interface (`UI/` : fenêtre et six onglets, compteur, boutons, alertes, options), les commandes (`Slash.lua`) et le diagnostic `/blf check` (`Diagnostics.lua`), avec leurs tests : 204 tests qui passent, dont une séance complète pour chaque type de valeur cachée (`tests/test_secret.lua`) et des mesures avec 3 000 et 5 000 matchs (`tests/test_perf.lua`).
-- En cours : documentation (`README.md`, `CHANGELOG.md`, `docs/`), `CLAUDE.md`, script du zip et rapport final.
-- Où reprendre : suivre le plan ci-dessous, case par case. Lancer les tests avec `lua5.1 tests/run.lua` (un nom en argument filtre les fichiers : `lua5.1 tests/run.lua matches`), et `luacheck .`.
+- Documentation faite : `README.md`, `CHANGELOG.md`, `docs/DATA_FORMAT.md`, `docs/SHARE_CODE.md`, `docs/CURSEFORGE.md`, `docs/TEST-EN-JEU.md`, `CLAUDE.md`. Le zip se construit avec `tools/build.sh` (`dist/BattleLedgerForever-1.0.0.zip`, jamais commité).
+- Rien n'a encore été vérifié dans le vrai jeu : tout a été testé dans la simulation de l'API (`tests/mock/wow.lua`).
+- Où reprendre : attendre les résultats des tests en jeu de l'utilisateur (`docs/TEST-EN-JEU.md` coché et la sortie de `/blf check`), corriger ce qu'ils révèlent (voir « À vérifier en jeu »), puis passer à la 1.1. Lancer les tests avec `lua5.1 tests/run.lua` (un nom en argument filtre les fichiers : `lua5.1 tests/run.lua matches`), et `luacheck .`.
 
 ---
 
@@ -42,7 +43,7 @@ Rédigé en français, pour l'utilisateur. Le code, le README et le CHANGELOG so
 - [x] Commandes (`Slash.lua`)
 - [x] Relecture complète pour les valeurs secrètes : appels à l'API relus, arguments des événements vérifiés, et une séance complète (file, match, chaque fenêtre, chaque commande, sauvegarde) pour chaque type de valeur cachée, puis toutes à la fois (`tests/test_secret.lua`)
 - [x] Tests de performance avec 3 000 et 5 000 matchs (`tests/test_perf.lua`)
-- [ ] Documentation (`README.md`, `CHANGELOG.md`, `docs/`), `CLAUDE.md`, zip (`tools/build.sh`), rapport final
+- [x] Documentation (`README.md`, `CHANGELOG.md`, `docs/`), `CLAUDE.md`, zip (`tools/build.sh`), rapport final
 
 ---
 
@@ -127,6 +128,7 @@ But : enrichir les statistiques (points par BG, temps de tag, durées) avec cell
 - [ ] `/blf check` : la fenêtre s'ouvre avec tout le texte sélectionné, et Ctrl+C copie bien tout le texte.
 - [ ] Les commandes `/blf` et `/battleledger` ne sont pas déjà prises par un autre add-on installé.
 - [ ] Le raccourci clavier apparaît dans les raccourcis du jeu, sous « Battle Ledger Forever ».
+- [ ] Aucune erreur Lua pendant une séance complète (`/console scriptErrors 1` pour les voir).
 - [ ] Pour la 2.0 : un message d'add-on dans le BG après la fin du match est-il accepté ?
 
 ---
@@ -167,6 +169,8 @@ But : enrichir les statistiques (points par BG, temps de tag, durées) avec cell
 - **2026-12-08 : journal interne de 200 lignes**, gardé dans les variables sauvegardées, sans nom de personnage : il donne le contexte d'un problème dans `/blf check`.
 - **2026-12-08 : commandes.** `/blf forget` demande `/blf forget confirm`, parce que l'oubli des mesures ne s'annule pas. `/blf cta` accepte le numéro du BG dans la liste ou son nom, sans tenir compte des majuscules ni des accents, et `none` ou `auto`. `/blf log` montre les 10 derniers matchs par défaut, 50 au plus, pour ne pas noyer la discussion.
 - **2026-12-08 : chaque texte défini sert.** Un test vérifie que chaque texte de `Locales.lua` est utilisé par le code ; huit textes restés sans usage ont été retirés.
+- **2026-12-08 : pas de fichiers de données de l'utilisateur dans le kit** (`reference/SavedVariables/` ne contenait que son LISEZMOI). Les valeurs de départ viennent donc du cahier des charges : la mesure de RPF de novembre 2026 (150 points pour une victoire au Goulet pendant l'appel aux armes), l'estimation du forum (100 / 25 points, 150 / 35 pendant l'appel aux armes) et des estimations prudentes (5 min de tag, 20 min de match, 240 / 160 d'honneur). La reprise des données a été testée avec des fichiers HKF et RPF inventés (`tests/fixtures/`), écrits d'après les formats du cahier des charges et le code des deux add-ons.
+- **2026-12-08 : le zip et le paquet CurseForge ont le même contenu** : le TOC, les fichiers Lua et `Bindings.xml`, dans un seul dossier `BattleLedgerForever/`. `tools/build.sh` lit la liste des fichiers dans le TOC et refuse de construire si un fichier manque ou si un fichier Lua n'est pas dans le TOC. `.pkgmeta` écarte aussi `README.md` et `CHANGELOG.md`, pour que les deux paquets soient identiques.
 - **2026-12-08 : travail dans le dépôt `LGentila/battle-legder-forever`.** C'est le seul dépôt attaché à la session (le nom contient une faute de frappe : « legder »). Le code, la documentation et les liens utilisent le nom prévu, `battle-ledger-forever` : il suffit de renommer le dépôt sur GitHub (Settings, General, Repository name) pour que tout corresponde ; GitHub redirige automatiquement l'ancien nom.
 
 ---
@@ -175,7 +179,9 @@ But : enrichir les statistiques (points par BG, temps de tag, durées) avec cell
 
 *Les questions qu'un agent aurait posées, avec le choix fait en attendant. L'utilisateur répond quand il veut.*
 
-- **Le dépôt s'appelle `battle-legder-forever` (faute de frappe).** Veux-tu le renommer en `battle-ledger-forever` ? En attendant : le travail est poussé sur ce dépôt, et la documentation utilise déjà le bon nom.
+- **Le dépôt s'appelle `battle-legder-forever` (faute de frappe).** Veux-tu le renommer en `battle-ledger-forever` ? En attendant : le travail est poussé sur ce dépôt, et la documentation utilise déjà le bon nom (le lien « Open an issue » du README ne marchera qu'après le renommage).
+- **Tes fichiers de données.** Veux-tu fournir `RankPointsForever.lua` et `HonorableKillsForever.lua` (dans `reference/SavedVariables/`, jamais commité) ? Ils permettraient de remplacer les valeurs de départ par tes vraies mesures et de tester la reprise sur de vrais fichiers. En attendant : valeurs du cahier des charges et fichiers de test inventés.
+- **Fusion dans `main` et publication.** Le travail est sur la branche `claude/adoring-lamport-w4uq3b`, sans pull request. Après tes tests en jeu, veux-tu qu'un agent ouvre la pull request vers `main` ? La publication sur CurseForge reste à faire par toi (textes prêts dans `docs/CURSEFORGE.md`).
 
 ---
 
