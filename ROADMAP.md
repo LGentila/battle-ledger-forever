@@ -12,9 +12,10 @@ Rédigé en français, pour l'utilisateur. Le code, le README et le CHANGELOG so
 
 - Version en cours : 1.0.0, **en cours de développement** (session du 2026-12-08).
 - Cahier des charges de la 1.0.0 : `docs/PROMPT-v1.md`.
-- Fait : kit copié dans le dépôt (`ROADMAP.md`, `docs/PROMPT-v1.md`, `reference/`), `.gitignore`, `.pkgmeta`.
-- En cours : simulation de l'API et lanceur de tests.
-- Où reprendre : suivre le plan ci-dessous, case par case. Lancer les tests avec `lua5.1 tests/run.lua`.
+- Fait : kit copié dans le dépôt, simulation de l'API et lanceur de tests, TOC, `Bindings.xml`, `Locales.lua`, `Defaults.lua`, `Core.lua`, `Rank.lua`, `Battlegrounds.lua`, `Kills.lua`, `Queue.lua`, `Matches.lua`, `Stats.lua`, avec leurs tests (114 tests qui passent).
+- Les fichiers `Import.lua`, `Share.lua`, `Export.lua`, `Diagnostics.lua`, `Slash.lua` et `UI/*.lua` existent mais sont encore vides (le TOC les liste déjà).
+- En cours : reprise des données HKF et RPF (`Import.lua`), puis codes de partage, export, interface.
+- Où reprendre : suivre le plan ci-dessous, case par case. Lancer les tests avec `lua5.1 tests/run.lua` (un nom en argument filtre les fichiers : `lua5.1 tests/run.lua matches`), et `luacheck .`.
 
 ---
 
@@ -22,14 +23,14 @@ Rédigé en français, pour l'utilisateur. Le code, le README et le CHANGELOG so
 
 *L'agent écrit ici son plan, une case par module, et coche au fur et à mesure.*
 
-- [ ] Simulation de l'API et lanceur de tests (`tests/mock/`, `tests/run.lua`, données de test HKF et RPF inventées)
-- [ ] Noyau `Core.lua` (valeurs secrètes, événements, minuteries, base de données, migrations, personnages, journal) + `Locales.lua` + `Defaults.lua`
-- [ ] Rang, plafond, semaines (`Rank.lua`)
-- [ ] Champs de bataille et appel aux armes : liste, clés, calendrier, correction tardive (`Battlegrounds.lua`)
-- [ ] Victoires honorables (`Kills.lua`, logique de HKF)
-- [ ] Files et temps de tag (`Queue.lua`)
-- [ ] Enregistrement des matchs (`Matches.lua`, logique de RPF complétée)
-- [ ] Calculs et statistiques (`Stats.lua`, §6)
+- [x] Simulation de l'API et lanceur de tests (`tests/mock/`, `tests/run.lua`) ; les données de test HKF et RPF inventées viennent avec `Import.lua`
+- [x] Noyau `Core.lua` (valeurs secrètes, événements, minuteries, base de données, migrations, personnages, journal) + `Locales.lua` + `Defaults.lua`
+- [x] Rang, plafond, semaines (`Rank.lua`)
+- [x] Champs de bataille et appel aux armes : liste, clés, calendrier, correction tardive (`Battlegrounds.lua`)
+- [x] Victoires honorables (`Kills.lua`, logique de HKF)
+- [x] Files et temps de tag (`Queue.lua`)
+- [x] Enregistrement des matchs (`Matches.lua`, logique de RPF complétée)
+- [x] Calculs et statistiques (`Stats.lua`, §6)
 - [ ] Reprise des données HKF et RPF (`Import.lua`)
 - [ ] Codes de partage (`Share.lua`, `docs/SHARE_CODE.md`)
 - [ ] Export CSV (`Export.lua`)
@@ -133,6 +134,12 @@ But : enrichir les statistiques (points par BG, temps de tag, durées) avec cell
 - **2026-12-08 : des valeurs de départ intégrées**, pour que rien n'affiche « ? » au premier lancement (RankBar affiche « ? » tant qu'il n'a pas de mesure).
 - **2026-12-08 : langues.** Code, README et CHANGELOG en anglais ; interface en anglais et en français ; `ROADMAP.md` et les échanges avec l'utilisateur en français.
 
+- **2026-12-08 : commits au nom de LGentila, sans co-auteur** (demande de l'utilisateur). Auteur et committer : `LGentila`, avec l'adresse « noreply » de GitHub (`343023011+LGentila@users.noreply.github.com`) pour que GitHub attribue les commits au compte sans exposer d'adresse e-mail, le dépôt étant public. Pas de ligne `Co-Authored-By`, pas de signature. Le premier commit, déjà poussé, a été réécrit de cette façon.
+- **2026-12-08 : textes anglais et français côte à côte dans `Locales.lua`** (`CLE = { anglais, français }`) : une traduction ne peut pas manquer. Un test vérifie aussi que chaque `L.CLE` du code existe, que les `%s`/`%d` sont les mêmes dans les deux langues, qu'aucun caractère au-delà de U+00FF ni `~` n'est utilisé, et la typographie française (espace avant `:`, `!`, `?`).
+- **2026-12-08 : horloge de la simulation indépendante du fuseau de la machine** : `date()` et `time()` simulés travaillent en UTC (plus un décalage réglable), pour que les tests donnent le même résultat partout.
+- **2026-12-08 : clé d'un BG trouvée aussi dans la liste du jeu.** Une file s'inscrit avec le nom du BG : sa clé est cherchée dans les noms déjà connus, puis dans la liste du jeu (son `mapID`), puis dans les valeurs intégrées. Quand le premier match apprend que l'identifiant de l'instance diffère du `mapID` de la liste, les files (et les éventuels matchs) rangés sous l'ancien identifiant passent sous la clé de l'instance.
+- **2026-12-08 : meilleur BG = un ensemble, comme `PickBest` de RPF.** Tous les BG à égalité avec le meilleur sont en vert ; aucun n'est en vert si tous se valent (l'aperçu le dit alors en toutes lettres).
+- **2026-12-08 : les files terminées gardent la saison et l'appel aux armes**, pour que les filtres « saison » et « appel aux armes » de l'onglet Champs de bataille s'appliquent aussi aux temps de tag.
 - **2026-12-08 : travail dans le dépôt `LGentila/battle-legder-forever`.** C'est le seul dépôt attaché à la session (le nom contient une faute de frappe : « legder »). Le code, la documentation et les liens utilisent le nom prévu, `battle-ledger-forever` : il suffit de renommer le dépôt sur GitHub (Settings, General, Repository name) pour que tout corresponde ; GitHub redirige automatiquement l'ancien nom.
 
 ---
