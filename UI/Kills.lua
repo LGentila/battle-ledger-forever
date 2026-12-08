@@ -1,0 +1,3 @@
+-- Battle Ledger Forever: UI/Kills (to be written).
+
+local _, ns = ...

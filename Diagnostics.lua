@@ -1,0 +1,3 @@
+-- Battle Ledger Forever: Diagnostics (to be written).
+
+local _, ns = ...

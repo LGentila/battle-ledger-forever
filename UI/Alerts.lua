@@ -1,0 +1,3 @@
+-- Battle Ledger Forever: UI/Alerts (to be written).
+
+local _, ns = ...

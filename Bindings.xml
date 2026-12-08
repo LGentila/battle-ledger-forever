@@ -1,0 +1,5 @@
+<Bindings>
+	<Binding name="BATTLELEDGERFOREVER_TOGGLE" header="BATTLELEDGERFOREVER" category="ADDONS">
+		BattleLedgerForever_OnAddonCompartmentClick()
+	</Binding>
+</Bindings>

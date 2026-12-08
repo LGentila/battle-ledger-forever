@@ -1,0 +1,41 @@
+## Interface: 16001
+## Title: Battle Ledger Forever
+## Notes: All-in-one PvP ledger: rank points of each battleground, weekly cap, queue times, match history, honorable kills and every character of your account.
+## Notes-frFR: Registre JcJ tout-en-un : points de rang de chaque champ de bataille, plafond hebdomadaire, temps de tag, historique des matchs, victoires honorables et tous les personnages du compte.
+## Author: LGentila
+## Version: 1.0.0
+## Category: PvP
+## Category-frFR: JcJ
+## IconTexture: Interface\Icons\INV_Misc_Book_09
+## SavedVariables: BattleLedgerForeverDB
+## OptionalDeps: HonorableKillsForever, RankPointsForever
+## AddonCompartmentFunc: BattleLedgerForever_OnAddonCompartmentClick
+## AddonCompartmentFuncOnEnter: BattleLedgerForever_OnAddonCompartmentEnter
+## AddonCompartmentFuncOnLeave: BattleLedgerForever_OnAddonCompartmentLeave
+
+Locales.lua
+Defaults.lua
+Core.lua
+Rank.lua
+Battlegrounds.lua
+Kills.lua
+Queue.lua
+Matches.lua
+Stats.lua
+Import.lua
+Share.lua
+Export.lua
+Diagnostics.lua
+UI\Widgets.lua
+UI\MainFrame.lua
+UI\Overview.lua
+UI\Ranks.lua
+UI\Battlegrounds.lua
+UI\History.lua
+UI\Kills.lua
+UI\Characters.lua
+UI\Counter.lua
+UI\Buttons.lua
+UI\Alerts.lua
+UI\Options.lua
+Slash.lua

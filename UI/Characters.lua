@@ -1,0 +1,3 @@
+-- Battle Ledger Forever: UI/Characters (to be written).
+
+local _, ns = ...

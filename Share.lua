@@ -1,0 +1,3 @@
+-- Battle Ledger Forever: Share (to be written).
+
+local _, ns = ...
