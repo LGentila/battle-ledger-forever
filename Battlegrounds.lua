@@ -120,30 +120,34 @@ function B.LearnInstance(key, name)
     if not folded then
         return
     end
+    local oldKeys = {}
     for _, bg in ipairs(B.ReadList()) do
         local listKey = bg.listMapID and tostring(bg.listMapID)
         if listKey and ns.Fold(bg.name) == folded and listKey ~= key and db.bgAliases[listKey] ~= key then
             db.bgAliases[listKey] = key
-            -- Queues (and matches without an instance identifier) saved
-            -- under the list's identifier move to the instance key.
-            local moved = 0
-            for _, q in ipairs(db.queues) do
-                if q.key == listKey then
-                    q.key = key
-                    moved = moved + 1
-                end
-            end
-            for _, m in ipairs(db.matches) do
-                if m.key == listKey then
-                    m.key = key
-                    moved = moved + 1
-                end
-            end
-            if moved > 0 and ns.Stats then
-                ns.Stats.Invalidate()
-            end
-            ns.Log("bg", "list id %s is instance %s (%s), %d records moved", listKey, key, name, moved)
+            oldKeys[listKey] = true
+            ns.Log("bg", "list id %s is instance %s (%s)", listKey, key, name)
         end
+    end
+    -- Records saved under another key of the same battleground move to the
+    -- instance key: the list's identifier (queues, and matches without an
+    -- instance identifier) and "name:<name>" (imported matches).
+    local moved = 0
+    for _, list in ipairs({ db.queues, db.matches }) do
+        for _, record in ipairs(list) do
+            local old = record.key
+            local byName = type(old) == "string" and old:match("^name:(.+)$")
+            if old ~= key and (oldKeys[old] or (byName and ns.Fold(byName) == folded)) then
+                record.key = key
+                moved = moved + 1
+            end
+        end
+    end
+    if moved > 0 then
+        if ns.Stats then
+            ns.Stats.Invalidate()
+        end
+        ns.Log("bg", "%d records moved to instance %s", moved, key)
     end
 end
 

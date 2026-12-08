@@ -12,9 +12,9 @@ Rédigé en français, pour l'utilisateur. Le code, le README et le CHANGELOG so
 
 - Version en cours : 1.0.0, **en cours de développement** (session du 2026-12-08).
 - Cahier des charges de la 1.0.0 : `docs/PROMPT-v1.md`.
-- Fait : kit copié dans le dépôt, simulation de l'API et lanceur de tests, TOC, `Bindings.xml`, `Locales.lua`, `Defaults.lua`, `Core.lua`, `Rank.lua`, `Battlegrounds.lua`, `Kills.lua`, `Queue.lua`, `Matches.lua`, `Stats.lua`, avec leurs tests (114 tests qui passent).
-- Les fichiers `Import.lua`, `Share.lua`, `Export.lua`, `Diagnostics.lua`, `Slash.lua` et `UI/*.lua` existent mais sont encore vides (le TOC les liste déjà).
-- En cours : reprise des données HKF et RPF (`Import.lua`), puis codes de partage, export, interface.
+- Fait : kit copié dans le dépôt, simulation de l'API et lanceur de tests, TOC, `Bindings.xml`, `Locales.lua`, `Defaults.lua`, `Core.lua`, `Rank.lua`, `Battlegrounds.lua`, `Kills.lua`, `Queue.lua`, `Matches.lua`, `Stats.lua`, `Import.lua` (avec des données de test HKF et RPF inventées dans `tests/fixtures/`), avec leurs tests (125 tests qui passent).
+- Les fichiers `Share.lua`, `Export.lua`, `Diagnostics.lua`, `Slash.lua` et `UI/*.lua` existent mais sont encore vides (le TOC les liste déjà).
+- En cours : codes de partage (`Share.lua`), puis export, interface.
 - Où reprendre : suivre le plan ci-dessous, case par case. Lancer les tests avec `lua5.1 tests/run.lua` (un nom en argument filtre les fichiers : `lua5.1 tests/run.lua matches`), et `luacheck .`.
 
 ---
@@ -31,7 +31,7 @@ Rédigé en français, pour l'utilisateur. Le code, le README et le CHANGELOG so
 - [x] Files et temps de tag (`Queue.lua`)
 - [x] Enregistrement des matchs (`Matches.lua`, logique de RPF complétée)
 - [x] Calculs et statistiques (`Stats.lua`, §6)
-- [ ] Reprise des données HKF et RPF (`Import.lua`)
+- [x] Reprise des données HKF et RPF (`Import.lua`)
 - [ ] Codes de partage (`Share.lua`, `docs/SHARE_CODE.md`)
 - [ ] Export CSV (`Export.lua`)
 - [ ] Diagnostic `/blf check` et journal interne (`Diagnostics.lua`)
@@ -140,6 +140,11 @@ But : enrichir les statistiques (points par BG, temps de tag, durées) avec cell
 - **2026-12-08 : clé d'un BG trouvée aussi dans la liste du jeu.** Une file s'inscrit avec le nom du BG : sa clé est cherchée dans les noms déjà connus, puis dans la liste du jeu (son `mapID`), puis dans les valeurs intégrées. Quand le premier match apprend que l'identifiant de l'instance diffère du `mapID` de la liste, les files (et les éventuels matchs) rangés sous l'ancien identifiant passent sous la clé de l'instance.
 - **2026-12-08 : meilleur BG = un ensemble, comme `PickBest` de RPF.** Tous les BG à égalité avec le meilleur sont en vert ; aucun n'est en vert si tous se valent (l'aperçu le dit alors en toutes lettres).
 - **2026-12-08 : les files terminées gardent la saison et l'appel aux armes**, pour que les filtres « saison » et « appel aux armes » de l'onglet Champs de bataille s'appliquent aussi aux temps de tag.
+- **2026-12-08 : reprise automatique de chaque add-on la première fois que ses données sont trouvées**, pas seulement au tout premier lancement. Si RPF était désactivé au premier lancement, le message dit « active-le pour une session » : à la connexion suivante avec RPF activé, ses données sont reprises sans passer par les options. Ensuite, seulement avec le bouton des options.
+- **2026-12-08 : doublons de la reprise.** Un match repris est un doublon s'il a le même prénom, le même BG, et une heure de fin **ou d'entrée** à moins de 5 s d'un match déjà là. Le prénom, parce que les matchs RPF pas encore rattachés n'ont que lui ; l'heure d'entrée, parce que RPF et Battle Ledger Forever enregistrent la fin d'un même match à quelques secondes d'écart (chacun attend le crédit des points à sa façon), alors que l'entrée est la même.
+- **2026-12-08 : rattachement des matchs RPF par élimination.** Quand plusieurs personnages connus portent le prénom, la faction et le niveau du match écartent ceux qui ne peuvent pas l'avoir joué (un niveau ne descend jamais) ; s'il n'en reste qu'un, le match est à lui. Ce qui reste ambigu reste sous « Prénom (RPF) ».
+- **2026-12-08 : les anciennes clés de HKF (`Prénom-Royaume`, `Prénom`) sont reprises telles quelles** et fusionnées quand le personnage se connecte, comme le fait HKF.
+- **2026-12-08 : les matchs rangés sous `name:<nom>`** (matchs repris dont le BG n'est pas dans la liste du jeu) passent sous l'identifiant d'instance dès que ce BG est joué une fois.
 - **2026-12-08 : travail dans le dépôt `LGentila/battle-legder-forever`.** C'est le seul dépôt attaché à la session (le nom contient une faute de frappe : « legder »). Le code, la documentation et les liens utilisent le nom prévu, `battle-ledger-forever` : il suffit de renommer le dépôt sur GitHub (Settings, General, Repository name) pour que tout corresponde ; GitHub redirige automatiquement l'ancien nom.
 
 ---

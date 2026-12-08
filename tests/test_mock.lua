@@ -81,6 +81,7 @@ T.test("rank info follows the rank table", function()
     T.eq(earned, 350)
     T.eq(threshold, 1050)
     w.state.rank.total = 24750
+    local _
     rank, _, threshold = w:RankInfo()
     T.eq(rank, 14)
     T.eq(threshold, 0)

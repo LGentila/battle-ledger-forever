@@ -539,8 +539,8 @@ local TEXTS = {
         "Données reprises de Honorable Kills Forever : %d personnages, %d jours de VH." },
     IMPORT_RPF = { "Data taken from Rank Points Forever: %d matches (%d already there), %d weeks.",
         "Données reprises de Rank Points Forever : %d matchs (%d déjà présents), %d semaines." },
-    IMPORT_RPF_PENDING = { "%d matches wait for their character to log in once.",
-        "%d matchs attendent que leur personnage se connecte une fois." },
+    IMPORT_RPF_PENDING = { "Matches waiting for their character to log in once: %d.",
+        "Matchs en attente de la première connexion de leur personnage : %d." },
     IMPORT_ADVICE_RPF = { "You can now disable Rank Points Forever: Battle Ledger Forever replaces it.",
         "Tu peux désactiver Rank Points Forever : Battle Ledger Forever le remplace." },
     IMPORT_ADVICE_HKF = { "Honorable Kills Forever can stay enabled if you want to keep its panel.",
@@ -549,10 +549,8 @@ local TEXTS = {
         "Honorable Kills Forever n'est pas activé : active-le pour une session pour reprendre ses données." },
     IMPORT_RPF_MISSING = { "Rank Points Forever is not enabled: enable it for one session to take its data.",
         "Rank Points Forever n'est pas activé : active-le pour une session pour reprendre ses données." },
-    IMPORT_NOT_NOW = { "The data of the other add-ons can only be read when the game loads: type /reload, then click again.",
-        "Les données des autres add-ons ne se lisent qu'au chargement du jeu : tape /reload, puis clique de nouveau." },
-    IMPORT_LINKED = { "%d matches of Rank Points Forever linked to this character.",
-        "%d matchs de Rank Points Forever reliés à ce personnage." },
+    IMPORT_LINKED = { "Matches of Rank Points Forever linked to their character: %d.",
+        "Matchs de Rank Points Forever rattachés à leur personnage : %d." },
 
     ---------------------------------------------------------------------------
     -- Share codes

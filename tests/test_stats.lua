@@ -96,6 +96,7 @@ T.test("smoothed win rate: the character's from 10 matches, else the faction's",
     T.eq(wins, 4)
     T.eq(n, 7)
     T.eq(scope, "faction")
+    local _
     p, _, _, scope = S.WinRate("529", "Alliance", "Testchar Brightwood")
     T.eq(p, 0.5, "no data: 50%")
     T.eq(scope, "faction")

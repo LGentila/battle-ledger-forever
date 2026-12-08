@@ -1618,6 +1618,9 @@ function World:LoadAddon(loader)
     for name, value in pairs(self.saved) do
         self.env[name] = DeepCopy(value, nil, name)
     end
+    if self.beforeLoad then
+        self.beforeLoad(self.env) -- lets a test watch the add-on's globals
+    end
     self.ns = self.loader.Load(self.env)
     return self.ns
 end
