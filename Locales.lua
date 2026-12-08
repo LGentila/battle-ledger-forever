@@ -203,7 +203,7 @@ local TEXTS = {
     TIP_WINRATE_SCOPE_FACTION = { "Account, same faction: %d wins in %d matches.",
         "Compte, même faction : %d victoires en %d matchs." },
     TIP_WINRATE_SCOPE_ACCOUNT = { "Account: %d wins in %d matches.", "Compte : %d victoires en %d matchs." },
-    TIP_SOURCE_COUNT = { "Measured in %d matches.", "Mesuré sur %d matchs." },
+    TIP_SOURCE_COUNT = { "Matches measured: %d.", "Matchs mesurés : %d." },
     RANKS_LEGEND = { "White: measured. Grey: estimate. Green: best battleground.",
         "Blanc : mesuré. Gris : estimation. Vert : meilleur BG." },
     RANKS_CAP = { "Weekly cap", "Plafond de la semaine" },
@@ -313,7 +313,7 @@ local TEXTS = {
     COL_HK = { "HKs", "VH" },
     COL_KB = { "KB", "CF" },
     COL_DEATHS = { "Deaths", "Morts" },
-    HIST_COUNT = { "%d matches", "%d matchs" },
+    HIST_COUNT = { "matches: %d", "matchs : %d" },
     HIST_EMPTY = { "No match recorded for these filters.", "Aucun match enregistré pour ces filtres." },
     HIST_CAPPED_TIP = { "Points cut by the weekly cap: not used as a measure.",
         "Points coupés par le plafond : pas utilisés comme mesure." },
@@ -397,7 +397,7 @@ local TEXTS = {
     CHAR_RPF_TIP = { "%d matches imported from Rank Points Forever, not linked to a character yet: they will be when this character logs in.",
         "%d matchs repris de Rank Points Forever, pas encore reliés à un personnage : ils le seront quand ce personnage se connectera." },
     CHAR_IGNORED = { "ignored", "ignoré" },
-    CHAR_COUNT = { "%d characters", "%d personnages" },
+    CHAR_COUNT = { "characters: %d", "personnages : %d" },
 
     ---------------------------------------------------------------------------
     -- Counter
@@ -594,7 +594,7 @@ local TEXTS = {
     EXPORT_TITLE = { "Battle Ledger Forever: export", "Battle Ledger Forever : export" },
     EXPORT_HINT = { "The text is selected: press Ctrl+C to copy it. Escape to close.",
         "Le texte est sélectionné : appuie sur Ctrl+C pour le copier. Échap pour fermer." },
-    EXPORT_COUNT = { "%d matches, %d weeks", "%d matchs, %d semaines" },
+    EXPORT_COUNT = { "Matches: %d, weeks: %d.", "Matchs : %d, semaines : %d." },
     EXPORT_NAMES = { "Include character names", "Inclure les noms des personnages" },
     EXPORT_NAMES_TIP = { "Without it, characters are numbered.", "Sans cette case, les personnages sont numérotés." },
     SELECT_ALL = { "Select all", "Tout sélectionner" },

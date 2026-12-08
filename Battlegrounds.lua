@@ -29,6 +29,10 @@ B.lastScan = nil        -- diagnostics: result of the last calendar scan
 -- Keys and names
 ---------------------------------------------------------------------------
 -- Name of a battleground key, in the language it was last seen in.
+-- Names of the game's list by key, for keys never played (filled by
+-- ReadList), and the keys the list does not know (until the next List()).
+local listNames, listMisses = {}, {}
+
 function B.Name(key)
     if type(key) ~= "string" then
         return "?"
@@ -38,7 +42,17 @@ function B.Name(key)
     if type(name) == "string" then
         return name
     end
-    return key:match("^name:(.+)$") or key
+    local byName = key:match("^name:(.+)$")
+    if byName then
+        return byName
+    end
+    if not listNames[key] and not listMisses[key] then
+        B.ReadList()
+        if not listNames[key] then
+            listMisses[key] = true
+        end
+    end
+    return listNames[key] or key
 end
 
 -- Key of a battleground name: the key already used for it, else its entry
@@ -50,14 +64,19 @@ function B.KeyForName(name)
     end
     local folded = ns.Fold(name)
     if db then
+        -- A list identifier known to lead to an instance gives the instance.
+        local function Resolved(key)
+            local alias = db.bgAliases[key]
+            return type(alias) == "string" and alias or key
+        end
         for key, known in pairs(db.bgNames) do
             if known == name then
-                return key
+                return Resolved(key)
             end
         end
         for key, known in pairs(db.bgNames) do
             if type(known) == "string" and ns.Fold(known) == folded then
-                return key
+                return Resolved(key)
             end
         end
     end
@@ -168,12 +187,16 @@ function B.ReadList()
             local isRandom = ns.IsUsable(info.isRandom) and info.isRandom == true
             local isTraining = ns.IsUsable(info.isTrainingGround) and info.isTrainingGround == true
             if name and not isRandom and not isTraining then
+                local listMapID = ns.PositiveNumber(info.mapID)
                 table.insert(list, {
                     name = name,
-                    listMapID = ns.PositiveNumber(info.mapID),
+                    listMapID = listMapID,
                     canEnter = not (ns.IsUsable(info.canEnter) and info.canEnter == false),
                     flaggedHoliday = ns.IsUsable(info.isHoliday) and info.isHoliday == true,
                 })
+                if listMapID then
+                    listNames[tostring(listMapID)] = name
+                end
             end
         end
     end
@@ -184,6 +207,7 @@ end
 -- and all of them. Each entry has key, name, canEnter, flaggedHoliday,
 -- listMapID and the built-in values found for it (seed).
 function B.List()
+    listMisses = {}
     local all, seen = {}, {}
     for _, bg in ipairs(B.ReadList()) do
         local key = B.ResolveKey(bg.listMapID, bg.name)

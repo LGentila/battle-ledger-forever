@@ -12,9 +12,9 @@ Rédigé en français, pour l'utilisateur. Le code, le README et le CHANGELOG so
 
 - Version en cours : 1.0.0, **en cours de développement** (session du 2026-12-08).
 - Cahier des charges de la 1.0.0 : `docs/PROMPT-v1.md`.
-- Fait : kit copié dans le dépôt, simulation de l'API et lanceur de tests, TOC, `Bindings.xml`, `Locales.lua`, `Defaults.lua`, `Core.lua`, `Rank.lua`, `Battlegrounds.lua`, `Kills.lua`, `Queue.lua`, `Matches.lua`, `Stats.lua`, `Import.lua` (avec des données de test HKF et RPF inventées dans `tests/fixtures/`), `Share.lua`, avec leurs tests (134 tests qui passent).
-- Les fichiers `Export.lua`, `Diagnostics.lua`, `Slash.lua` et `UI/*.lua` existent mais sont encore vides (le TOC les liste déjà).
-- En cours : export (`Export.lua`), puis interface.
+- Fait : kit copié dans le dépôt, simulation de l'API et lanceur de tests, TOC, `Bindings.xml`, `Locales.lua`, `Defaults.lua`, `Core.lua`, `Rank.lua`, `Battlegrounds.lua`, `Kills.lua`, `Queue.lua`, `Matches.lua`, `Stats.lua`, `Import.lua` (avec des données de test HKF et RPF inventées dans `tests/fixtures/`), `Share.lua`, `Export.lua`, avec leurs tests (138 tests qui passent).
+- Les fichiers `Diagnostics.lua`, `Slash.lua` et `UI/*.lua` existent mais sont encore vides (le TOC les liste déjà).
+- En cours : interface (`UI/`), puis commandes et diagnostic.
 - Où reprendre : suivre le plan ci-dessous, case par case. Lancer les tests avec `lua5.1 tests/run.lua` (un nom en argument filtre les fichiers : `lua5.1 tests/run.lua matches`), et `luacheck .`.
 
 ---
@@ -33,7 +33,7 @@ Rédigé en français, pour l'utilisateur. Le code, le README et le CHANGELOG so
 - [x] Calculs et statistiques (`Stats.lua`, §6)
 - [x] Reprise des données HKF et RPF (`Import.lua`)
 - [x] Codes de partage (`Share.lua`, `docs/SHARE_CODE.md`) ; la fenêtre viendra avec l'interface
-- [ ] Export CSV (`Export.lua`)
+- [x] Export CSV (`Export.lua`) ; la fenêtre viendra avec l'interface
 - [ ] Diagnostic `/blf check` et journal interne (`Diagnostics.lua`)
 - [ ] Éléments d'interface réutilisables (`UI/Widgets.lua`)
 - [ ] Fenêtre et onglets : Aperçu, Rangs, Champs de bataille, Historique, VH, Personnages (`UI/`)
