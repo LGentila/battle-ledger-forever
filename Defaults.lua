@@ -33,9 +33,10 @@ function D.TotalForRank(rank)
 end
 
 -- Weekly cap (a rank) by week of the season. Week 1: rank 5 (deduced from a
--- screenshot of the user), week 2: rank 6 (measured). Data mined from the
--- game said "rank 14 in week 10": one more rank each week from rank 5 fits.
--- A hypothesis, used only for projections: the cap is always read in the game.
+-- screenshot of the user); weeks 2 to 5: ranks 6 to 9, with the totals of
+-- this table (measured by Rank Points Forever, rpf2612 below). Data mined
+-- from the game said "rank 14 in week 10": one more rank each week fits.
+-- Used only for projections: the cap is always read in the game.
 function D.WeeklyCapRank(week)
     week = tonumber(week)
     if not week or week < 1 then
