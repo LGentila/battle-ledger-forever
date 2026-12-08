@@ -957,7 +957,7 @@ end
 -- Start
 ---------------------------------------------------------------------------
 ns.RegisterEvent("ADDON_LOADED", function(name)
-    if name == ADDON_NAME then
+    if ns.String(name) == ADDON_NAME then
         ns.InitDB()
         ns.Fire("DB_READY")
     end
@@ -971,6 +971,8 @@ ns.RegisterEvent("PLAYER_LOGIN", function()
 end)
 
 ns.RegisterEvent("PLAYER_ENTERING_WORLD", function(isInitialLogin, isReloadingUi)
+    -- Unreadable flags count as "not a login, not a reload".
+    isInitialLogin, isReloadingUi = ns.Bool(isInitialLogin) or false, ns.Bool(isReloadingUi) or false
     ns.InitDB()
     if not ns.charKey then
         ns.InitCharacter()
