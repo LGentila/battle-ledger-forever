@@ -30,7 +30,7 @@ Demande de l'utilisateur : trop d'écrans, trop d'informations, il s'y perd lui-
 
 - **Un écran principal, le Résumé**, qui répond à trois questions : où j'en suis (rang, plafond), où jouer (points, points par heure, parties pour le rang suivant), comment se passe ma journée.
 - **3 onglets au lieu de 6** : Résumé, Statistiques, Personnages. Le détail passe dans les infobulles. Rien n'est retiré du moteur (enregistrement, calculs, données) : seul l'affichage change.
-- **Style natif** : le panneau s'accroche à droite de la colonne d'onglets de la fenêtre du personnage quand l'onglet JcJ est ouvert (là où était le panneau de RPF). Ailleurs, `/blf` et la minicarte l'ouvrent seul, avec le même cadre. Cadre, encarts, onglets du bas, boutons, menus et barres viennent des gabarits d'interface du jeu, pour prendre tout seuls le style exact de Forever. Ces gabarits ne sont pas vérifiés sur Forever (seuls `BackdropTemplate`, `UIPanelButtonTemplate`, `UICheckButtonTemplate`, `UIPanelScrollFrameTemplate` et `UIPanelCloseButton` le sont) : chacun est créé dans un `pcall`, avec le dessin actuel en secours, et `/blf check` dit lesquels existent.
+- **Style natif** : le panneau s'accroche à droite de la colonne d'onglets de la fenêtre du personnage quand l'onglet JcJ est ouvert (là où était le panneau de RPF). Ailleurs, `/blf` et la minicarte l'ouvrent seul, avec le même cadre. Cadre, encarts, onglets du bas, boutons, menus et barres viennent des gabarits d'interface du jeu, pour prendre tout seuls le style exact de Forever. Les gabarits de la refonte existent sur Forever (vérifié en jeu par l'utilisateur le 2026-12-09) : `ButtonFrameTemplate` (cadre), `InsetFrameTemplate` (encart), `PanelTabButtonTemplate` (onglets du bas), `WowStyle1DropdownTemplate` et `UIDropDownMenuTemplate` (menus). Par prudence (un patch du jeu peut les changer), chacun est créé dans un `pcall`, avec le dessin actuel en secours, et `/blf check` dit lesquels sont utilisés.
 
 **Contenu proposé**
 
@@ -49,13 +49,12 @@ Demande de l'utilisateur : trop d'écrans, trop d'informations, il s'y perd lui-
 
 **Plan, si c'est validé** (un commit par étape)
 
-1. `/blf check` liste les gabarits d'interface présents sur Forever ; l'utilisateur le lance en jeu avant la suite.
-2. `UI/Widgets.lua` : cadre, encart, onglets du bas, barre de progression et menu au style du jeu, avec le dessin actuel en secours.
-3. Le panneau accroché à l'onglet JcJ, et la même fenêtre seule ailleurs (position gardée).
-4. Résumé, Statistiques, Personnages et leurs infobulles ; retrait des onglets Rangs, BG, Historique et VH, et des textes qui ne servent plus (`tests/test_locales.lua` le vérifie).
-5. Options en 3 parties ; tests d'interface (0 et 3 000 matchs, chaque type de valeur cachée) ; README, CHANGELOG, `docs/TEST-EN-JEU.md`.
+1. `UI/Widgets.lua` : cadre (`ButtonFrameTemplate`), encart (`InsetFrameTemplate`), onglets du bas (`PanelTabButtonTemplate`), menus (`WowStyle1DropdownTemplate`, le système de menus récent du jeu, sinon `UIDropDownMenuTemplate`) et barre de progression, avec le dessin actuel en secours ; `/blf check` dit lesquels sont utilisés.
+2. Le panneau accroché à l'onglet JcJ, et la même fenêtre seule ailleurs (position gardée).
+3. Résumé, Statistiques, Personnages et leurs infobulles ; retrait des onglets Rangs, BG, Historique et VH, et des textes qui ne servent plus (`tests/test_locales.lua` le vérifie).
+4. Options en 3 parties ; tests d'interface (0 et 3 000 matchs, chaque type de valeur cachée) ; README, CHANGELOG, `docs/TEST-EN-JEU.md`.
 
-À vérifier en jeu après la refonte : les gabarits d'interface (cadre, encart, onglets, menus), la place du panneau à droite de la fenêtre du personnage (sans couvrir le panneau de HKF), les insignes de rang si le jeu en a, la lisibilité à plusieurs échelles d'interface.
+À vérifier en jeu après la refonte : l'aspect des gabarits (cadre, encart, onglets, menus), la place du panneau à droite de la fenêtre du personnage (sans couvrir le panneau de HKF), les insignes de rang si le jeu en a, la lisibilité à plusieurs échelles d'interface.
 
 ---
 
@@ -145,7 +144,7 @@ But : enrichir les statistiques (points par BG, temps de tag, durées) avec cell
 
 - [ ] L'icône de l'add-on s'affiche dans la liste des add-ons.
 - [ ] La fenêtre, les onglets et les gabarits d'interface s'affichent correctement, à plusieurs échelles d'interface.
-- [ ] Pour la refonte : les gabarits `ButtonFrameTemplate`, `InsetFrameTemplate`, `PanelTabButtonTemplate`, `UIDropDownMenuTemplate` et `WowStyle1DropdownTemplate` existent-ils sur Forever ? (ligne `/run` de la question 5 sur la refonte, dans « Questions pour l'utilisateur »).
+- [x] Pour la refonte : les gabarits `ButtonFrameTemplate`, `InsetFrameTemplate`, `PanelTabButtonTemplate`, `UIDropDownMenuTemplate` et `WowStyle1DropdownTemplate` existent sur Forever (vérifié par l'utilisateur le 2026-12-09, avec `C_XMLUtil.GetTemplateInfo` dans une ligne `/run`).
 - [ ] API de file : `GetMaxBattlefieldID`, valeurs renvoyées par `GetBattlefieldStatus`, unité de `GetBattlefieldTimeWaited` (millisecondes ?), `GetBattlefieldEstimatedWaitTime`, `GetBattlefieldPortExpiration`, fréquence de `UPDATE_BATTLEFIELD_STATUS`.
 - [ ] Durée de l'invitation à entrer dans le BG.
 - [ ] `FlashClientIcon` fait bien clignoter l'icône du jeu.
@@ -226,6 +225,7 @@ But : enrichir les statistiques (points par BG, temps de tag, durées) avec cell
 - **2026-12-08 : sans aucune mesure, le meilleur BG est celui dont les matchs sont les plus courts** (le Goulet), puisque les points de départ sont les mêmes partout. C'est la conséquence des durées réelles ; avant, aucun BG n'était en vert.
 - **2026-12-08 : le Bassin d'Arathi est reconnu sous ses deux noms français** : « Bassin d'Arathi » dans le jeu (données RPF) et « Bassin Arathi » dans le cahier des charges.
 - **2026-12-09 : maquettes avant code pour la refonte de l'interface** (demande de l'utilisateur). Elles sont sur une page de design, pas dans le dépôt : ce sont des propositions, pas des fichiers de l'add-on. Leur contenu est résumé dans la section « Refonte de l'interface ». Le code ne change qu'après sa réponse. Si la refonte est validée, elle remplace la décision « interface dessinée à la main » du 2026-12-08 : les gabarits du jeu d'abord, le dessin actuel en secours.
+- **2026-12-09 : les gabarits de la refonte existent sur Forever** (ligne `/run` lancée en jeu par l'utilisateur) : la refonte prend donc le vrai style du jeu au lieu de l'imiter. Pour les menus, le système récent (`WowStyle1DropdownTemplate`) passe avant `UIDropDownMenuTemplate`, plus ancien.
 
 ---
 
@@ -238,7 +238,7 @@ But : enrichir les statistiques (points par BG, temps de tag, durées) avec cell
   2. Doit-il s'ouvrir tout seul avec l'onglet JcJ, comme le panneau de RPF (ma proposition), ou seulement avec le bouton ?
   3. D'accord pour retirer l'onglet Historique ? Les matchs du jour seraient dans une infobulle, tous les matchs par `/blf log` et l'export.
   4. D'accord pour retirer l'onglet VH et son graphique ? Les VH de chaque jour restent enregistrées.
-  5. Peux-tu envoyer une capture d'écran de l'onglet JcJ de la fenêtre du personnage ? Je n'ai jamais vu celui de Forever : avec la capture, je copie exactement son cadre et ses onglets. Et si tu peux, colle cette ligne dans le chat du jeu et envoie ce qu'elle affiche (« oui » : le gabarit existe ; « non » : il n'existe pas ; « ? » : le jeu ne sait pas le dire) : `/run local X=C_XMLUtil for _,t in ipairs({"ButtonFrameTemplate","InsetFrameTemplate","PanelTabButtonTemplate","UIDropDownMenuTemplate","WowStyle1DropdownTemplate"})do print(t,X and(X.GetTemplateInfo(t)and"oui"or"non")or"?")end`
+  5. Peux-tu envoyer une capture d'écran de l'onglet JcJ de la fenêtre du personnage ? Les gabarits du jeu existent (tu l'as vérifié le 2026-12-09), donc le style suivra tout seul. La capture sert surtout à bien placer le panneau à côté de la fenêtre.
 
 - **Renommer le dépôt en `battle-ledger-forever`** : tu as dit oui, mais la session n'a pas le droit de changer les réglages du dépôt. À faire par toi sur GitHub : Settings, General, champ « Repository name », puis « Rename ». GitHub redirige l'ancien nom ; démarre ensuite les prochaines sessions avec le nouveau nom.
 - **Branche `main` et publication.** Le dépôt n'a qu'une branche, `claude/adoring-lamport-w4uq3b`, et GitHub en a fait sa branche par défaut (c'était le premier envoi). Veux-tu une branche `main` ? Il suffit de la créer à partir de celle-ci (ou de renommer la branche dans Settings, Branches), puis d'en faire la branche par défaut. En attendant, rien n'y touche. La publication sur CurseForge reste à faire par toi (textes prêts dans `docs/CURSEFORGE.md`).
