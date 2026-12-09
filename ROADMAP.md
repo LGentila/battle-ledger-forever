@@ -17,7 +17,45 @@ Rédigé en français, pour l'utilisateur. Le code, le README et le CHANGELOG so
 - Tout a été testé dans la simulation de l'API (`tests/mock/wow.lua`). Dans le vrai jeu, seule la reprise des données a été essayée (voir ci-dessous).
 - Premier essai en jeu de l'utilisateur (2026-12-08) : la reprise marche (HKF : 2 personnages, 4 jours de VH ; RPF : 45 matchs, 4 semaines), mais les 45 matchs RPF sont restés « en attente ». Cause : ses deux personnages ont le même prénom (un combattant et un personnage banque), RPF ne garde que le prénom, et ni la faction ni le niveau ne les départageaient. Corrigé le jour même (voir les décisions du 2026-12-08) ; ses données déjà reprises sont réparées à sa prochaine connexion.
 - L'utilisateur a fourni ses fichiers de données (`reference/SavedVariables/`, jamais commité). La reprise a été rejouée dans la simulation avec ces vrais fichiers : ses 46 matchs vont tous au bon personnage. Les valeurs de départ viennent maintenant de ces 46 matchs.
-- Où reprendre : attendre les résultats des tests en jeu de l'utilisateur (`docs/TEST-EN-JEU.md` coché et la sortie de `/blf check`), corriger ce qu'ils révèlent (voir « À vérifier en jeu »), puis passer à la 1.1. Lancer les tests avec `lua5.1 tests/run.lua` (un nom en argument filtre les fichiers : `lua5.1 tests/run.lua matches`), et `luacheck .`.
+- 2026-12-09 : l'utilisateur trouve qu'il y a trop d'écrans et trop d'informations, et veut un style natif. Une refonte de l'interface est proposée en maquettes (section « Refonte de l'interface » ci-dessous). **Aucun code n'est changé tant qu'il n'a pas répondu** aux questions de « Questions pour l'utilisateur ».
+- Où reprendre : attendre sa réponse sur les maquettes, puis faire la refonte (plan dans la section « Refonte de l'interface »). Corriger aussi ce que révèlent ses tests en jeu (`docs/TEST-EN-JEU.md` coché et la sortie de `/blf check`, voir « À vérifier en jeu »), puis passer à la 1.1. Lancer les tests avec `lua5.1 tests/run.lua` (un nom en argument filtre les fichiers : `lua5.1 tests/run.lua matches`), et `luacheck .`.
+
+---
+
+## Refonte de l'interface (proposition du 2026-12-09, à valider)
+
+Demande de l'utilisateur : trop d'écrans, trop d'informations, il s'y perd lui-même ; un style natif, « comme si la fenêtre faisait partie de l'onglet JcJ », au lieu du fond transparent. Il a demandé des maquettes avant tout code. Elles sont sur une page de design : <https://claude.ai/artifact/R4vKVppHpXpBaiphNp986e> (7 maquettes ; nombres d'exemple, noms inventés). Ce qui suit les résume, pour qu'un agent puisse faire la refonte même sans la page.
+
+**Principes**
+
+- **Un écran principal, le Résumé**, qui répond à trois questions : où j'en suis (rang, plafond), où jouer (points, points par heure, parties pour le rang suivant), comment se passe ma journée.
+- **3 onglets au lieu de 6** : Résumé, Statistiques, Personnages. Le détail passe dans les infobulles. Rien n'est retiré du moteur (enregistrement, calculs, données) : seul l'affichage change.
+- **Style natif** : le panneau s'accroche à droite de la colonne d'onglets de la fenêtre du personnage quand l'onglet JcJ est ouvert (là où était le panneau de RPF). Ailleurs, `/blf` et la minicarte l'ouvrent seul, avec le même cadre. Cadre, encarts, onglets du bas, boutons, menus et barres viennent des gabarits d'interface du jeu, pour prendre tout seuls le style exact de Forever. Ces gabarits ne sont pas vérifiés sur Forever (seuls `BackdropTemplate`, `UIPanelButtonTemplate`, `UICheckButtonTemplate`, `UIPanelScrollFrameTemplate` et `UIPanelCloseButton` le sont) : chacun est créé dans un `pcall`, avec le dessin actuel en secours, et `/blf check` dit lesquels existent.
+
+**Contenu proposé**
+
+- **Résumé** (environ 520 px de large comme sur la maquette, contre 680 × 520 pour la fenêtre actuelle ; sans défilement ; taille exacte à régler en jeu) :
+  - Rang : insigne, « Rang 8 », saison et semaine, total de la saison, barre façon réputation (« 1 180 / 1 950 »), « Rang 9 dans 770 points ».
+  - Plafond de la semaine : rang du plafond, temps avant la réinitialisation, barre bleue « encore 2 870 points » (rouge « Plafond atteint » ensuite), puis « Environ 29 matchs au Goulet, soit 12 h 35 de jeu » (BG conseillé).
+  - Où jouer : le panneau de RPF (BG, victoire / défaite, points par heure, parties pour le rang suivant « 6 V / 22 D »). Vert : conseillé. Étoile : appel aux armes. Gris : estimation. Une ligne pour l'appel aux armes ; clic droit dessus pour le régler à la main. Plafond atteint : colonnes honneur par match et honneur par heure, classement à l'honneur.
+  - Aujourd'hui : 5 nombres (matchs, victoires / défaites, points, honneur, VH), puis le dernier match en une ligne.
+  - Barre d'état, seulement quand il se passe quelque chose : en file (temps et tag habituel), deux files, invitation, match en cours, valeurs cachées par le jeu.
+  - Premier lancement : un bandeau de bienvenue, une seule fois (l'état de la reprise va dans les options).
+- **Statistiques** (remplace l'onglet BG) : une ligne par BG (matchs, taux de victoire, tag moyen, durée moyenne, honneur moyen) et une ligne « Tous les BG » ; 2 filtres (personnage, période) ; nombre de joueurs de la communauté et bouton « Codes de partage ».
+- **Personnages** : 5 colonnes (nom en couleur de classe avec une pastille A ou H, niveau, rang, points avant le plafond, VH), total du compte en bas, case « Afficher les personnages ignorés », clic droit inchangé.
+- **Infobulles** : ligne d'un BG (source de chaque valeur, détail des points par heure, taux de victoire, communauté) ; barre du plafond (plafond, reste, réinitialisation, victoires, matchs et heures par BG, semaines passées) ; « Aujourd'hui » (matchs du jour, séance, VH totales, d'hier et du compte) ; barre du rang (table des rangs) ; ligne de Statistiques (tag médian, honneur en victoire et en défaite, VH, coups fatals, morts, série, records, communauté) ; personnage (total de la saison, matchs de la semaine, dernière connexion).
+- **Retirés de la fenêtre, gardés en interne** (à confirmer par l'utilisateur) : l'onglet Historique (matchs du jour dans l'infobulle « Aujourd'hui », tous par `/blf log` et l'export), l'onglet VH et son graphique (les VH de chaque jour restent enregistrées), la suppression d'un match, l'affichage des dégâts et des soins (gardés dans l'export). L'onglet Rangs est fondu dans le Résumé.
+- **Autour de la fenêtre, inchangé sauf le style** : bouton de l'onglet JcJ (il ouvre et ferme le panneau ; son infobulle reste le résumé façon RPF), minicarte, menu des add-ons, compteur, alerte de tag, alerte de plafond, ligne de fin de match, commandes. **Options** en 3 parties au lieu de 5 : Affichage, Alertes, Données (export, codes de partage, oublier les mesures, reprise de HKF et RPF).
+
+**Plan, si c'est validé** (un commit par étape)
+
+1. `/blf check` liste les gabarits d'interface présents sur Forever ; l'utilisateur le lance en jeu avant la suite.
+2. `UI/Widgets.lua` : cadre, encart, onglets du bas, barre de progression et menu au style du jeu, avec le dessin actuel en secours.
+3. Le panneau accroché à l'onglet JcJ, et la même fenêtre seule ailleurs (position gardée).
+4. Résumé, Statistiques, Personnages et leurs infobulles ; retrait des onglets Rangs, BG, Historique et VH, et des textes qui ne servent plus (`tests/test_locales.lua` le vérifie).
+5. Options en 3 parties ; tests d'interface (0 et 3 000 matchs, chaque type de valeur cachée) ; README, CHANGELOG, `docs/TEST-EN-JEU.md`.
+
+À vérifier en jeu après la refonte : les gabarits d'interface (cadre, encart, onglets, menus), la place du panneau à droite de la fenêtre du personnage (sans couvrir le panneau de HKF), les insignes de rang si le jeu en a, la lisibilité à plusieurs échelles d'interface.
 
 ---
 
@@ -65,7 +103,7 @@ Puis, par ordre de priorité :
 8. **Suivi de l'honneur** : honneur total, plafond de 25 000 (d'après RankBar), matchs nécessaires dans chaque BG pour l'atteindre. Trouver d'abord l'API qui donne l'honneur total sur Forever.
 9. **« Qui m'a tué »** : lire le récapitulatif de mort de Blizzard après chaque mort, comme BattleRecap (pas de soins ni de contrôles dans ce récapitulatif). « Qui j'ai tué » reste impossible sans journal de combat.
 10. **Archivage** : au-delà de 5 000 matchs, résumer les plus anciens par semaine et par BG au lieu de les supprimer, pour garder les statistiques de saison.
-11. **Fenêtre redimensionnable.**
+11. **Fenêtre redimensionnable.** *À revoir : avec la refonte proposée le 2026-12-09, le panneau a une taille fixe et ce point ne servirait plus.*
 12. **Lanceur LibDataBroker**, seulement si des joueurs le demandent (il faudrait une petite bibliothèque, contraire à la règle actuelle : décision à prendre avec l'utilisateur).
 
 ---
@@ -107,6 +145,7 @@ But : enrichir les statistiques (points par BG, temps de tag, durées) avec cell
 
 - [ ] L'icône de l'add-on s'affiche dans la liste des add-ons.
 - [ ] La fenêtre, les onglets et les gabarits d'interface s'affichent correctement, à plusieurs échelles d'interface.
+- [ ] Pour la refonte : les gabarits `ButtonFrameTemplate`, `InsetFrameTemplate`, `PanelTabButtonTemplate`, `UIDropDownMenuTemplate` et `WowStyle1DropdownTemplate` existent-ils sur Forever ? (ligne `/run` de la question 5 sur la refonte, dans « Questions pour l'utilisateur »).
 - [ ] API de file : `GetMaxBattlefieldID`, valeurs renvoyées par `GetBattlefieldStatus`, unité de `GetBattlefieldTimeWaited` (millisecondes ?), `GetBattlefieldEstimatedWaitTime`, `GetBattlefieldPortExpiration`, fréquence de `UPDATE_BATTLEFIELD_STATUS`.
 - [ ] Durée de l'invitation à entrer dans le BG.
 - [ ] `FlashClientIcon` fait bien clignoter l'icône du jeu.
@@ -186,12 +225,20 @@ But : enrichir les statistiques (points par BG, temps de tag, durées) avec cell
 - **2026-12-08 : pour un BG jamais joué, l'identifiant d'instance intégré passe avant celui de la liste du jeu.** La liste peut donner un autre identifiant (on ne sait pas encore), et les codes de partage ont besoin de la même clé chez tous les joueurs. Un BG déjà joué garde la clé apprise en jeu.
 - **2026-12-08 : sans aucune mesure, le meilleur BG est celui dont les matchs sont les plus courts** (le Goulet), puisque les points de départ sont les mêmes partout. C'est la conséquence des durées réelles ; avant, aucun BG n'était en vert.
 - **2026-12-08 : le Bassin d'Arathi est reconnu sous ses deux noms français** : « Bassin d'Arathi » dans le jeu (données RPF) et « Bassin Arathi » dans le cahier des charges.
+- **2026-12-09 : maquettes avant code pour la refonte de l'interface** (demande de l'utilisateur). Elles sont sur une page de design, pas dans le dépôt : ce sont des propositions, pas des fichiers de l'add-on. Leur contenu est résumé dans la section « Refonte de l'interface ». Le code ne change qu'après sa réponse. Si la refonte est validée, elle remplace la décision « interface dessinée à la main » du 2026-12-08 : les gabarits du jeu d'abord, le dessin actuel en secours.
 
 ---
 
 ## Questions pour l'utilisateur
 
 *Les questions qu'un agent aurait posées, avec le choix fait en attendant. L'utilisateur répond quand il veut.*
+
+- **Refonte de l'interface** (maquettes : <https://claude.ai/artifact/R4vKVppHpXpBaiphNp986e>). Rien n'est codé avant ta réponse.
+  1. Le panneau accroché à l'onglet JcJ, et seul ailleurs (ma proposition) ? Ou une fenêtre séparée seulement ?
+  2. Doit-il s'ouvrir tout seul avec l'onglet JcJ, comme le panneau de RPF (ma proposition), ou seulement avec le bouton ?
+  3. D'accord pour retirer l'onglet Historique ? Les matchs du jour seraient dans une infobulle, tous les matchs par `/blf log` et l'export.
+  4. D'accord pour retirer l'onglet VH et son graphique ? Les VH de chaque jour restent enregistrées.
+  5. Peux-tu envoyer une capture d'écran de l'onglet JcJ de la fenêtre du personnage ? Je n'ai jamais vu celui de Forever : avec la capture, je copie exactement son cadre et ses onglets. Et si tu peux, colle cette ligne dans le chat du jeu et envoie ce qu'elle affiche (« oui » : le gabarit existe ; « non » : il n'existe pas ; « ? » : le jeu ne sait pas le dire) : `/run local X=C_XMLUtil for _,t in ipairs({"ButtonFrameTemplate","InsetFrameTemplate","PanelTabButtonTemplate","UIDropDownMenuTemplate","WowStyle1DropdownTemplate"})do print(t,X and(X.GetTemplateInfo(t)and"oui"or"non")or"?")end`
 
 - **Renommer le dépôt en `battle-ledger-forever`** : tu as dit oui, mais la session n'a pas le droit de changer les réglages du dépôt. À faire par toi sur GitHub : Settings, General, champ « Repository name », puis « Rename ». GitHub redirige l'ancien nom ; démarre ensuite les prochaines sessions avec le nouveau nom.
 - **Branche `main` et publication.** Le dépôt n'a qu'une branche, `claude/adoring-lamport-w4uq3b`, et GitHub en a fait sa branche par défaut (c'était le premier envoi). Veux-tu une branche `main` ? Il suffit de la créer à partir de celle-ci (ou de renommer la branche dans Settings, Branches), puis d'en faire la branche par défaut. En attendant, rien n'y touche. La publication sur CurseForge reste à faire par toi (textes prêts dans `docs/CURSEFORGE.md`).
