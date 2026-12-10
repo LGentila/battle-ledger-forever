@@ -1,9 +1,9 @@
 -- Battle Ledger Forever: the options, in the game's AddOns menu.
 --
--- One page, in a scroll frame, with five sections: window and buttons,
--- counter, alerts, data, characters. Every option has a tooltip. The
--- settings are for the whole account. The page is built the first time it
--- is shown. In combat, it opens after the combat.
+-- One page, in a scroll frame, with three sections: display (the panel, the
+-- buttons, the on-screen counter), alerts, data. Every option has a tooltip.
+-- The settings are for the whole account. The page is built the first time
+-- it is shown. In combat, it opens after the combat.
 
 local _, ns = ...
 local L = ns.L
@@ -142,13 +142,12 @@ local function Build()
     Title(ns.TITLE .. " " .. ns.AddonVersion())
     Note(L.OPT_INTRO)
 
-    -- Window and buttons
-    Section(L.OPT_SECTION_WINDOW)
-    panel.minimap = Check(L.OPT_MINIMAP, L.OPT_MINIMAP_TIP, function()
-        return Saved().minimap.shown
+    -- Display: the panel, the buttons, the counter
+    Section(L.OPT_SECTION_DISPLAY)
+    panel.withPvP = Check(L.OPT_WITH_PVP, L.OPT_WITH_PVP_TIP, function()
+        return Saved().window.withPvP
     end, function(checked)
-        Saved().minimap.shown = checked
-        UI.UpdateMinimapButton()
+        UI.SetWithPvP(checked)
     end)
     panel.pvpButton = Check(L.OPT_PVP_BUTTON, L.OPT_PVP_BUTTON_TIP, function()
         return Saved().pvpButton.shown
@@ -156,14 +155,12 @@ local function Build()
         Saved().pvpButton.shown = checked
         UI.UpdatePvPButton()
     end)
-    panel.resetPositions = Button(L.OPT_RESET_POSITIONS, L.OPT_RESET_POSITIONS_TIP, function()
-        UI.ResetPositions()
-        ns.Print(L.RESET_DONE)
+    panel.minimap = Check(L.OPT_MINIMAP, L.OPT_MINIMAP_TIP, function()
+        return Saved().minimap.shown
+    end, function(checked)
+        Saved().minimap.shown = checked
+        UI.UpdateMinimapButton()
     end)
-    Buttons({ panel.resetPositions })
-
-    -- Counter
-    Section(L.OPT_SECTION_COUNTER)
     local function counterShown()
         return Saved().counter.shown and true or false
     end
@@ -177,6 +174,7 @@ local function Build()
         Saved().counter.locked = checked
         UI.UpdateCounter()
     end, LEFT + INDENT, nil, counterShown)
+    Note(L.OPT_COUNTER_ROWS, 1, LEFT + INDENT + 4)
     panel.counterRows = {}
     for i, row in ipairs(COUNTER_ROWS) do
         local left = i % 2 == 1
@@ -192,7 +190,11 @@ local function Build()
     panel.counterReset = Button(L.OPT_COUNTER_RESET, L.OPT_COUNTER_RESET_TIP, function()
         UI.ResetCounterPosition()
     end)
-    Buttons({ panel.counterReset })
+    panel.resetPositions = Button(L.OPT_RESET_POSITIONS, L.OPT_RESET_POSITIONS_TIP, function()
+        UI.ResetPositions()
+        ns.Print(L.RESET_DONE)
+    end)
+    Buttons({ panel.counterReset, panel.resetPositions })
     refreshers[#refreshers + 1] = function()
         panel.counterReset:SetEnabled(counterShown())
     end
@@ -277,30 +279,18 @@ local function Build()
         ns.Print(L.SHARE_CLEARED)
         UI.RefreshOptions()
     end)
-    panel.share = Button(L.OPT_SHARE, L.OPT_SHARE_TIP, function()
+    Buttons({ panel.clearCommunity })
+    panel.export = Button(L.BTN_EXPORT, L.OPT_EXPORT_TIP, function()
+        ns.Export.Show()
+    end)
+    panel.share = Button(L.STAT_SHARE, L.SHARE_BUTTON_TIP, function()
         UI.ShowShare()
     end)
-    Buttons({ panel.share, panel.clearCommunity })
     panel.forget = ConfirmButton(L.BTN_FORGET, L.OPT_FORGET_TIP, function()
         ns.Stats.Forget()
         ns.Print(L.FORGET_DONE)
     end)
-    panel.export = Button(L.BTN_EXPORT, L.OPT_EXPORT_TIP, function()
-        ns.Export.Show()
-    end)
-    Buttons({ panel.forget, panel.export })
-
-    -- Characters
-    Section(L.OPT_SECTION_CHARACTERS)
-    panel.characters = Button(L.OPT_OPEN_CHARACTERS, L.OPT_OPEN_CHARACTERS_TIP, function()
-        UI.ShowTab("characters")
-        -- Above the game's options window.
-        if UI.frame then
-            UI.frame:SetFrameStrata("DIALOG")
-            UI.frame:Raise()
-        end
-    end)
-    Buttons({ panel.characters })
+    Buttons({ panel.export, panel.share, panel.forget })
 
     content:SetHeight(math.ceil(-y + 20))
 end
