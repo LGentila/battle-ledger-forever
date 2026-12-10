@@ -39,14 +39,35 @@ local function Session(w)
     for _, row in pairs(w.ns.db.settings.counter.rows) do
         T.ok(row ~= nil)
     end
-    for _, id in ipairs({ "overview", "ranks", "battlegrounds", "history", "kills", "characters" }) do
+    for _, id in ipairs({ "summary", "statistics", "characters" }) do
         UI.ShowTab(id)
     end
-    local history = UI.Page("history")
-    if history.list.rows[1].item then
-        w:Hover(history.list.rows[1])
+    -- The Summary tab with its welcome text, then with its blocks.
+    UI.ShowTab("summary")
+    local summary = UI.Page("summary")
+    if summary.welcome:IsShown() then
+        w:Click(summary.welcome.ok)
     end
-    w:Hover(UI.Page("kills").bars[30])
+    for _, block in ipairs({ summary.rank, summary.cap, summary.today, summary.cta }) do
+        w:Hover(block)
+    end
+    for _, row in ipairs(summary.whereRows) do
+        w:Hover(row)
+    end
+    if summary.whereRows[1] then
+        w:Click(summary.whereRows[1], "RightButton")
+    end
+    w:Advance(5)
+    UI.ShowTab("statistics")
+    for _, row in ipairs(UI.Page("statistics").rows) do
+        w:Hover(row)
+    end
+    UI.ShowTab("characters")
+    local characters = UI.Page("characters")
+    if characters.list.rows[1].item then
+        w:Hover(characters.list.rows[1])
+        w:Click(characters.list.rows[1], "RightButton")
+    end
     w:Hover(env.BattleLedgerForeverMinimapButton)
     w:Advance(1)
     w:Hover(env.BattleLedgerForeverPvPButton)
@@ -109,11 +130,11 @@ T.test("hidden rank during the match: the match is kept, the points are not inve
     T.ok(m, "recorded")
     T.eq(m.result, "win")
     T.ok(m.gain == nil or m.gain == 100, "unknown or right, never invented")
-    w.ns.UI.ShowTab("ranks")
-    T.contains(w:VisibleText(w.ns.UI.frame), "hidden by the game")
+    w.ns.UI.ShowTab("summary")
+    T.contains(w:VisibleText(w.ns.UI.Page("summary").status), "hidden by the game")
 end)
 
-T.test("hidden counts of kills: the counter and the chart keep the last values", function()
+T.test("hidden counts of kills: the counter and the Summary tab keep the last values", function()
     local w = H.LoggedIn()
     w.ns.db.settings.counter.shown = true
     w.ns.UI.UpdateCounter()
@@ -121,6 +142,8 @@ T.test("hidden counts of kills: the counter and the chart keep the last values",
     w:Fire("PLAYER_PVP_KILLS_CHANGED")
     w:Advance(1)
     T.contains(w:VisibleText(w.env.BattleLedgerForeverCounter), "1,200")
-    w.ns.UI.ShowTab("kills")
-    T.contains(w:VisibleText(w.ns.UI.Page("kills")), "1,200")
+    w.ns.UI.ShowTab("summary")
+    local page = w.ns.UI.Page("summary")
+    T.contains(w:TooltipText(w:Hover(page.today)), "Total | 1,200")
+    T.contains(w:VisibleText(page.status), "hidden by the game")
 end)

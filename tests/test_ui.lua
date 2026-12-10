@@ -1,10 +1,11 @@
--- The windows: main window and its six tabs, counter, buttons, alerts,
--- options. Every text drawn is checked against the rules of the game's font.
+-- The windows: the panel and its three tabs, docked to the PvP tab or alone,
+-- with and without the game's templates; counter, buttons, alerts, options.
+-- Every text drawn is checked against the rules of the game's font.
 local T, H = ...
 local Mock = H.Mock
 
 local NOW = Mock.DEFAULT_NOW
-local TABS = { "overview", "ranks", "battlegrounds", "history", "kills", "characters" }
+local TABS = { "summary", "statistics", "characters" }
 
 -- No "~", no character above U+00FF, no "|" outside color and texture codes.
 local function CheckGameText(text, where)
@@ -36,6 +37,16 @@ local function Find(w, root, text)
     return nil
 end
 
+-- An element of the last menu of the game, by its text.
+local function MenuItem(w, text)
+    for _, item in ipairs(w.contextMenu and w.contextMenu.root.__items or {}) do
+        if item.text == text then
+            return item
+        end
+    end
+    return nil
+end
+
 local function WithMatches(count, opts)
     local w = H.World(opts)
     w:Login(opts)
@@ -58,45 +69,86 @@ local function ShowEveryTab(w, label)
     end
 end
 
-T.test("the window opens with /blf, closes with Escape and keeps its tab", function()
+-- The Summary tab, its welcome text already closed.
+local function Summary(w)
+    w.ns.db.settings.window.welcomeDismissed = true
+    w.ns.UI.ShowTab("summary")
+    return w.ns.UI.Page("summary")
+end
+
+-- The PvP window of Forever and its column of tabs, created after the login
+-- (hidden, as long as the player has not opened it) and found by the add-on.
+local function PvPWindow(w, opts)
+    opts = opts or {}
+    local env = w.env
+    local pvp = env.CreateFrame("Frame", "PVPRankFrame", env.UIParent)
+    pvp:SetFrameStrata("MEDIUM")
+    pvp:SetFrameLevel(10)
+    pvp:Hide()
+    local tabs
+    if not opts.noTabs then
+        tabs = env.CreateFrame("Frame", "CharacterFrameModeTabs", env.UIParent)
+    end
+    w:Advance(1)
+    return pvp, tabs
+end
+
+---------------------------------------------------------------------------
+-- The panel
+---------------------------------------------------------------------------
+T.test("the panel opens with /blf, closes with Escape and keeps its tab", function()
     local w = H.LoggedIn()
     local UI = w.ns.UI
     T.no(UI.IsShown())
-    UI.Toggle()
+    w:Slash("/blf")
     T.ok(UI.IsShown())
-    T.eq(UI.CurrentTab(), "overview")
+    T.eq(UI.Mode(), "alone", "no PvP window: alone")
+    T.eq(UI.CurrentTab(), "summary")
     local special = false
     for _, name in ipairs(w.env.UISpecialFrames) do
         special = special or name == "BattleLedgerForeverFrame"
     end
     T.ok(special, "Escape closes it")
-    T.contains(w:VisibleText(UI.frame), "Battle Ledger Forever")
-    T.contains(w:VisibleText(UI.frame), "Testchar Brightwood, rank 2")
-    w:Click(UI.frame.tabButtons.history)
-    T.eq(UI.CurrentTab(), "history")
-    T.eq(w.ns.db.settings.window.tab, "history")
+    T.ok(UI.frame.native, "the game's window")
+    T.eq(UI.frame.TitleContainer.TitleText:GetText(), "Battle Ledger Forever")
+    T.eq(#UI.frame.Tabs, 3)
+    T.eq(UI.frame.Tabs[1]:GetText(), "Summary")
+    T.eq(UI.frame.Tabs[2]:GetText(), "Statistics")
+    T.eq(UI.frame.Tabs[3]:GetText(), "Characters")
+    w:Click(UI.frame.Tabs[2])
+    T.eq(UI.CurrentTab(), "statistics")
+    T.eq(w.ns.db.settings.window.tab, "statistics")
     w:Click(UI.frame.close)
     T.no(UI.IsShown())
+    T.eq(w.ns.db.settings.window.withPvP, true, "closed alone: the choice for the PvP tab stays")
     w:Reload()
-    w.ns.UI.Toggle()
-    T.eq(w.ns.UI.CurrentTab(), "history", "the last tab, after a /reload")
+    w:Slash("/blf")
+    T.eq(w.ns.UI.CurrentTab(), "statistics", "the last tab, after a /reload")
+    w:Slash("/blf")
+    T.no(w.ns.UI.IsShown(), "/blf again closes it")
 end)
 
 T.test("tabs are built the first time they are shown", function()
     local w = H.LoggedIn()
     local UI = w.ns.UI
     UI.Show()
-    T.ok(UI.Page("overview"))
-    T.eq(UI.Page("history"), nil)
-    UI.ShowTab("history")
-    T.ok(UI.Page("history"))
-    T.no(UI.Page("overview"):IsShown())
+    T.ok(UI.Page("summary"))
+    T.eq(UI.Page("characters"), nil)
+    UI.ShowTab("characters")
+    T.ok(UI.Page("characters"))
+    T.no(UI.Page("summary"):IsShown())
+    UI.ShowTab("nothing")
+    T.eq(UI.CurrentTab(), "summary", "an unknown tab: the first one")
 end)
 
 T.test("every tab, empty and with 300 matches, in English and in French", function()
     ShowEveryTab(H.LoggedIn(), "empty")
     ShowEveryTab(WithMatches(300), "300 matches")
-    ShowEveryTab(WithMatches(300, { locale = "frFR" }), "French")
+    local w = WithMatches(300, { locale = "frFR" })
+    ShowEveryTab(w, "French")
+    T.eq(w.ns.UI.frame.Tabs[1]:GetText(), "Résumé")
+    w.ns.UI.ShowTab("summary")
+    T.contains(w:VisibleText(w.ns.UI.Page("summary")), "Bienvenue")
 end)
 
 T.test("every tab while the game hides its values", function()
@@ -106,10 +158,11 @@ T.test("every tab while the game hides its values", function()
     w:SetSecret("rankTotal", true)
     w.ns.UI.Show()
     ShowEveryTab(w, "hidden values")
-    T.contains(w:VisibleText(w.ns.UI.frame), "hidden by the game")
+    w.ns.UI.ShowTab("summary")
+    T.contains(w:VisibleText(w.ns.UI.Page("summary").status), "hidden by the game")
 end)
 
-T.test("the window opens in combat", function()
+T.test("the panel opens in combat", function()
     local w = H.LoggedIn()
     w.state.inCombat = true
     w.ns.UI.Toggle()
@@ -117,10 +170,18 @@ T.test("the window opens in combat", function()
 end)
 
 T.test("a refresh waits for the events to calm down and only touches the visible tab", function()
-    local w = WithMatches(60)
+    local w = H.World()
+    local characters = {}
+    for i = 1, 24 do
+        local name = "Alt" .. string.char(96 + i) .. " Stonebrook"
+        characters[name] = { name = name:match("^%S+"), surname = "Stonebrook", kills = i * 10, level = 20 }
+    end
+    w.saved.BattleLedgerForeverDB = { version = 2, characters = characters }
+    w:Login()
     local UI = w.ns.UI
-    UI.ShowTab("history")
-    local list = UI.Page("history").list
+    UI.ShowTab("characters")
+    local list = UI.Page("characters").list
+    T.eq(#list.items, 25)
     list:SetOffset(5)
     for _ = 1, 10 do
         w:Fire("UPDATE_FACTION")
@@ -129,51 +190,241 @@ T.test("a refresh waits for the events to calm down and only touches the visible
     w:Advance(1)
     T.noErrors(w)
     T.eq(list.offset, 5, "the list keeps its place")
-    T.eq(UI.Page("kills"), nil, "a tab not shown is not built")
+    T.eq(UI.Page("statistics"), nil, "a tab not shown is not built")
 end)
 
-T.test("overview: a match played shows in the blocks, a click opens the tab", function()
-    local w = H.LoggedIn()
-    w:Advance(5)
-    w:PlayMatch("Warsong Gulch", 489, { points = 100, kills = 7 })
+T.test("the panel without the game's templates: the add-on's own drawing", function()
+    local w = H.LoggedIn({ noTemplates = true })
     local UI = w.ns.UI
     UI.Show()
-    local page = UI.Page("overview")
-    T.contains(w:VisibleText(page.last), "Warsong Gulch")
-    T.contains(w:VisibleText(page.today), "1")
-    w:Click(page.kills)
-    T.eq(UI.CurrentTab(), "kills")
-    UI.ShowTab("overview")
-    w:Click(page.rank)
-    T.eq(UI.CurrentTab(), "ranks")
+    T.eq(UI.templates.ButtonFrameTemplate, false)
+    T.no(UI.frame.native)
+    ShowEveryTab(w, "without the templates")
+    T.contains(w:VisibleText(UI.frame), "Battle Ledger Forever")
+    -- The dropdowns are buttons that go through the choices.
+    UI.ShowTab("statistics")
+    local page = UI.Page("statistics")
+    T.no(page.char.native)
+    w:Click(page.char)
+    T.eq(w.ns.db.settings.filters.bg.char, "all")
+    T.contains(w:VisibleText(page), "All characters")
+    -- The menus are the add-on's own.
+    w:Click(UI.frame.Tabs[1])
+    T.eq(UI.CurrentTab(), "summary")
+    local summary = Summary(w)
+    w:Click(summary.cta)
+    local menu = w.env.BattleLedgerForeverMenu
+    T.ok(menu:IsShown())
+    T.eq(Find(w, menu, "Call to Arms"), nil, "no title in the add-on's menu")
+    w:Click(Find(w, menu, "Arathi Basin"))
+    T.contains(w:ChatText(), "Arathi Basin is the Call to Arms battleground until the weekly reset.")
+    w:Click(UI.frame.close)
+    T.no(UI.IsShown())
 end)
 
-T.test("overview: the welcome block can be closed for good", function()
+---------------------------------------------------------------------------
+-- Docked to the PvP tab
+---------------------------------------------------------------------------
+T.test("docked: the panel opens and closes with the PvP tab, on the right of its tabs", function()
+    local w = H.LoggedIn()
+    local UI = w.ns.UI
+    local window = w.ns.db.settings.window
+    local pvp, tabs = PvPWindow(w)
+    T.no(UI.IsShown(), "the PvP tab is not open")
+    pvp:Show()
+    T.ok(UI.IsShown(), "opened with the PvP tab")
+    T.eq(UI.Mode(), "docked")
+    T.eq(UI.CurrentTab(), "summary")
+    T.eq(UI.frame:GetParent(), pvp)
+    T.eq(UI.frame:GetFrameStrata(), "MEDIUM")
+    T.eq(UI.frame:GetFrameLevel(), 60, "above the PvP window")
+    local point, relative, relativePoint, x, y = UI.frame:GetPoint(1)
+    T.eq(point, "TOPLEFT")
+    T.eq(relative, tabs)
+    T.eq(relativePoint, "TOPRIGHT")
+    T.eq(x, 2)
+    T.eq(y, 0)
+    -- Docked, it does not move.
+    UI.frame.__x, UI.frame.__y = 250, 900
+    w:Drag(UI.frame)
+    T.eq(w.ns.db.positions.main, nil)
+    pvp:Hide()
+    T.no(UI.IsShown(), "closed with it, and really hidden: Escape opens the game menu")
+    T.eq(window.withPvP, true)
+    pvp:Show()
+    T.ok(UI.IsShown())
+
+    -- Escape: closed, the choice stays.
+    UI.frame:Hide()
+    T.eq(window.withPvP, true)
+    pvp:Hide()
+    pvp:Show()
+    T.ok(UI.IsShown())
+
+    -- The close button: it no more opens with the PvP tab.
+    w:Click(UI.frame.close)
+    T.no(UI.IsShown())
+    T.eq(window.withPvP, false)
+    pvp:Hide()
+    pvp:Show()
+    T.no(UI.IsShown(), "not opened again")
+
+    -- Opened by hand beside the PvP tab: it opens with it again.
+    w:Slash("/blf")
+    T.ok(UI.IsShown())
+    T.eq(UI.Mode(), "docked")
+    T.eq(window.withPvP, true)
+    w:Slash("/blf")
+    T.eq(window.withPvP, false, "closed by hand beside the PvP tab")
+end)
+
+T.test("docked: alone elsewhere, docked when the PvP tab opens", function()
+    local w = H.LoggedIn()
+    local UI = w.ns.UI
+    local pvp = PvPWindow(w)
+    UI.Show()
+    T.eq(UI.Mode(), "alone")
+    T.eq(UI.frame:GetParent(), w.env.UIParent)
+    T.eq(UI.frame:GetFrameStrata(), "HIGH")
+    UI.frame.__x, UI.frame.__y = 250, 900
+    w:Drag(UI.frame)
+    T.eq(w.ns.db.positions.main.x, 250, "alone, it moves")
+    UI.ShowTab("characters")
+    pvp:Show()
+    T.eq(UI.Mode(), "docked")
+    T.eq(UI.frame:GetParent(), pvp)
+    T.eq(UI.CurrentTab(), "characters", "the same tab")
+    pvp:Hide()
+    T.no(UI.IsShown())
+    UI.Show()
+    T.eq(UI.Mode(), "alone", "back to its place")
+    T.eq(UI.frame:GetParent(), w.env.UIParent)
+    local point, _, _, x, y = UI.frame:GetPoint(1)
+    T.eq(point, "TOPLEFT")
+    T.eq(x, 250)
+    T.eq(y, -180)
+end)
+
+T.test("docked: the PvP window open when found, without its column of tabs", function()
+    local w = H.LoggedIn()
+    local UI = w.ns.UI
+    local env = w.env
+    w:Advance(2)
+    local pvp = env.CreateFrame("Frame", "PVPRankFrame", env.UIParent)
+    T.no(UI.IsShown())
+    w:Advance(1)
+    T.ok(UI.IsShown(), "opened as soon as it is found")
+    T.eq(UI.Mode(), "docked")
+    local point, relative, relativePoint, x, y = UI.frame:GetPoint(1)
+    T.eq(point, "TOPLEFT")
+    T.eq(relative, pvp)
+    T.eq(relativePoint, "TOPRIGHT")
+    T.eq(x, 68)
+    T.eq(y, -30)
+    T.noErrors(w)
+end)
+
+T.test("docked: /blf attach docks the panel to the frame chosen, /blf auto goes back", function()
+    local w = H.LoggedIn()
+    local env = w.env
+    local UI = w.ns.UI
+    local ok, msg = UI.SetPvPFrame("NoSuchFrame")
+    T.no(ok)
+    T.contains(msg, "No frame named")
+    local other = env.CreateFrame("Frame", "HonorFrame", env.UIParent)
+    other:Hide()
+    ok = UI.SetPvPFrame("HonorFrame")
+    T.ok(ok)
+    T.eq(w.ns.db.settings.pvpButton.frame, "HonorFrame")
+    T.eq(env.BattleLedgerForeverPvPButton:GetParent(), other)
+    local point, relative, relativePoint, x, y = env.BattleLedgerForeverPvPButton:GetPoint(1)
+    T.eq(point, "TOPRIGHT")
+    T.eq(relative, other)
+    T.eq(relativePoint, "TOPRIGHT")
+    T.eq(x, -8)
+    T.eq(y, -30)
+    T.no(UI.IsShown())
+    other:Show()
+    T.ok(UI.IsShown())
+    T.eq(UI.frame:GetParent(), other)
+    point, relative, relativePoint, x, y = UI.frame:GetPoint(1)
+    T.eq(point, "TOPLEFT")
+    T.eq(relative, other)
+    T.eq(relativePoint, "TOPRIGHT")
+    T.eq(x, 4)
+    T.eq(y, 0)
+
+    local pvp = PvPWindow(w)
+    msg = UI.AutoPvPFrame()
+    T.contains(msg, "Automatic detection")
+    T.eq(env.BattleLedgerForeverPvPButton:GetParent(), pvp)
+    T.no(UI.IsShown(), "the panel left the frame chosen")
+    other:Hide()
+    other:Show()
+    T.no(UI.IsShown(), "the frame chosen before does nothing any more")
+    pvp:Show()
+    T.ok(UI.IsShown())
+    T.eq(UI.frame:GetParent(), pvp)
+end)
+
+---------------------------------------------------------------------------
+-- Summary
+---------------------------------------------------------------------------
+T.test("summary: the welcome text first, then the rank and the weekly cap", function()
     local w = H.LoggedIn()
     local UI = w.ns.UI
     UI.Show()
-    local page = UI.Page("overview")
+    local page = UI.Page("summary")
     T.ok(page.welcome:IsShown())
+    T.no(page.rank:IsShown(), "the welcome text takes the place of the rank")
+    T.no(page.cap:IsShown())
+    local text = w:VisibleText(page.welcome)
+    T.contains(text, "Welcome! Values in grey are estimates")
+    T.contains(text, "No data from HKF or RPF to take.")
     w:Click(page.welcome.ok)
     T.eq(w.ns.db.settings.window.welcomeDismissed, true)
-    UI.Refresh()
     T.no(page.welcome:IsShown())
+    T.ok(page.rank:IsShown())
+    T.ok(page.cap:IsShown())
+    local rank = w:VisibleText(page.rank)
+    T.contains(rank, "Rank 2")
+    T.contains(rank, "Season total: 2,000")
+    T.contains(rank, "Rank 3 in 700 points")
+    local cap = w:VisibleText(page.cap)
+    T.contains(cap, "Weekly cap: rank 6")
+    T.contains(cap, "4,750 points left")
+    T.contains(cap, "reset: ")
+    w:Hover(page.rank)
+    CheckTip(w, "rank tooltip")
+    T.contains(w:TooltipText(), "Season total | 2,000")
+    w:Hover(page.cap)
+    CheckTip(w, "cap tooltip")
+    local tip = w:TooltipText()
+    T.contains(tip, "Cap | rank 6 (6,750)")
+    T.contains(tip, "Left | 4,750 points")
+    T.contains(tip, "Warsong Gulch")
+    w:Reload()
+    w.ns.UI.Show()
+    T.no(w.ns.UI.Page("summary").welcome:IsShown(), "closed for good")
 end)
 
-T.test("ranks: one row per battleground, tooltips with the sources", function()
+T.test("summary: where to play, the sources in the tooltips", function()
     local w = H.LoggedIn()
-    local UI = w.ns.UI
-    UI.ShowTab("ranks")
-    local page = UI.Page("ranks")
+    local page = Summary(w)
     local text = w:VisibleText(page)
+    T.contains(text, "Where to play")
     T.contains(text, "Warsong Gulch")
     T.contains(text, "Arathi Basin")
     T.contains(text, "Alterac Valley")
-    w:Hover(page.rows[1])
-    CheckTip(w, "rank row tooltip")
+    T.contains(text, "grey: estimate")
+    T.contains(w:VisibleText(page.whereHeader), "Points/h")
+    T.contains(w:VisibleText(page.whereHeader), "Rank 3")
+    w:Hover(page.whereRows[1])
+    CheckTip(w, "where row tooltip")
     T.contains(w:TooltipText(), "Forum estimate")
+    T.contains(w:TooltipText(), "Right click: set the Call to Arms.")
     local av
-    for _, row in ipairs(page.rows) do
+    for _, row in ipairs(page.whereRows) do
         if row.data and row.data.key == "30" then
             av = row
         end
@@ -187,129 +438,157 @@ T.test("ranks: one row per battleground, tooltips with the sources", function()
     T.contains(tip, "Alterac Valley gave 0 point in each of the 27 matches measured")
 end)
 
-T.test("ranks: the Call to Arms menu sets the battleground until the reset", function()
+T.test("summary: the Call to Arms menu sets the battleground until the reset", function()
     local w = H.LoggedIn()
-    local UI = w.ns.UI
-    UI.ShowTab("ranks")
-    local page = UI.Page("ranks")
-    w:Click(page.ctaButton)
-    local menu = w.env.BattleLedgerForeverMenu
-    T.ok(menu:IsShown())
-    local item = Find(w, menu, "Arathi Basin")
-    T.ok(item, "the battleground is in the menu")
-    w:Click(item)
-    T.no(menu:IsShown())
+    local page = Summary(w)
+    T.contains(w:VisibleText(page.cta), "Call to Arms: ")
+    w:Hover(page.cta)
+    CheckTip(w, "Call to Arms tooltip")
+    w:Click(page.cta)
+    local items = w:MenuItems()
+    T.eq(items[1], "Call to Arms")
+    T.eq(items[2], "Automatic (calendar)")
+    T.eq(items[3], "No Call to Arms")
+    T.ok(MenuItem(w, "Automatic (calendar)").isSelected())
+    T.ok(MenuItem(w, "Arathi Basin"), "the battlegrounds of the game")
+    w:PickMenuItem("Arathi Basin")
     T.contains(w:ChatText(), "Arathi Basin is the Call to Arms battleground until the weekly reset.")
     T.contains(w:VisibleText(page), "|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_1:0|t Arathi Basin")
+    -- A right click on a row opens the same menu, the choice ticked.
+    w:Click(page.whereRows[1], "RightButton")
+    T.ok(MenuItem(w, "Arathi Basin").isSelected())
+    T.no(MenuItem(w, "Automatic (calendar)").isSelected())
+    w:PickMenuItem("No Call to Arms")
+    T.contains(w:VisibleText(page.cta), "Call to Arms: none")
+    w:Click(page.cta)
+    w:PickMenuItem("Automatic (calendar)")
+    T.eq(w.ns.db.ctaOverride, nil)
 end)
 
-T.test("ranks: forgetting the measures needs a second click", function()
-    local w = WithMatches(30)
-    local UI = w.ns.UI
-    UI.ShowTab("ranks")
-    local page = UI.Page("ranks")
-    w:Click(page.forget)
-    T.eq(w.ns.db.measuresFrom, nil, "not on the first click")
-    T.eq(page.forget:GetText(), "Confirm?")
-    w:Advance(6)
-    T.eq(page.forget:GetText(), "Forget measures", "disarmed after 5 s")
-    w:Click(page.forget)
-    w:Click(page.forget)
-    T.eq(w.ns.db.measuresFrom, NOW + 6)
-    T.eq(#w.ns.db.matches, 30, "the history is kept")
+T.test("summary: the weekly cap reached, where to play for honor", function()
+    local w = H.World()
+    w.state.rank.total = 6700
+    w:Login()
+    w:Advance(5)
+    w:PlayMatch("Warsong Gulch", 489, { points = 100 })
+    local page = Summary(w)
+    T.contains(w:VisibleText(page.cap), "Cap reached")
+    T.contains(w:VisibleText(page.cap), "You can still earn honor.")
+    T.contains(w:VisibleText(page), "Where to play for honor")
+    local header = w:VisibleText(page.whereHeader)
+    T.contains(header, "Honor/match")
+    T.contains(header, "Honor/h")
+    T.notContains(header, "Points/h")
+    w:Hover(page.whereRows[1])
+    CheckTip(w, "honor row tooltip")
+    T.contains(w:TooltipText(), "Honor of a win")
+    w:Hover(page.cap)
+    T.contains(w:TooltipText(), "Left | Cap reached")
 end)
 
-T.test("battlegrounds: filters are saved, the share window opens", function()
+T.test("summary: today, the last match and the kills", function()
+    local w = H.LoggedIn()
+    w:Advance(5)
+    w:PlayMatch("Warsong Gulch", 489, { points = 100, kills = 7 })
+    local page = Summary(w)
+    local today = page.today
+    T.eq(today.cells.matches.value:GetText(), "1")
+    T.eq(today.cells.results.value:GetText(), "1 / 0")
+    T.eq(today.cells.points.value:GetText(), "+100")
+    T.eq(today.cells.hk.value:GetText(), "17")
+    T.contains(w:VisibleText(today), "Last match: Warsong Gulch, victory, +100 points, 1 min ago")
+    w:Hover(today)
+    CheckTip(w, "today tooltip")
+    local tip = w:TooltipText()
+    T.contains(tip, "Warsong Gulch, victory | +100")
+    T.contains(tip, "Total | 1,207")
+end)
+
+T.test("summary: the status line, only when something is going on", function()
+    local w = H.LoggedIn()
+    local page = Summary(w)
+    T.no(page.status:IsShown(), "nothing going on")
+    w:Queue(1, "Warsong Gulch")
+    w:Run(2, 1)
+    T.ok(page.status:IsShown())
+    T.contains(w:VisibleText(page.status), "In queue: Warsong Gulch")
+    T.contains(w:VisibleText(page.status), "0:02")
+    w:Run(3, 1)
+    T.contains(w:VisibleText(page.status), "0:05", "every second")
+    w:QueuePop(1, { expiration = 40 })
+    w:Run(1, 1)
+    T.contains(w:VisibleText(page.status), "Battleground ready! Warsong Gulch")
+    T.contains(w:VisibleText(page.status), "0:39")
+    w:QueueEnter(1, 489)
+    w:Run(2, 1)
+    T.contains(w:VisibleText(page.status), "Match in progress: Warsong Gulch")
+    CheckGameText(w:VisibleText(page.status), "status line")
+end)
+
+---------------------------------------------------------------------------
+-- Statistics
+---------------------------------------------------------------------------
+T.test("statistics: the dropdowns of the game, saved; the rows and their tooltips", function()
     local w = WithMatches(100)
     local UI = w.ns.UI
-    UI.ShowTab("battlegrounds")
-    local page = UI.Page("battlegrounds")
+    UI.ShowTab("statistics")
+    local page = UI.Page("statistics")
     local filters = w.ns.db.settings.filters.bg
+    T.eq(filters.char, "current")
     T.eq(filters.period, "season")
-    w:Click(page.filters.period)
-    T.eq(filters.period, "all")
-    w:Click(page.filters.char)
+    T.ok(page.char.native)
+    T.eq(page.char.Text:GetText(), "This character")
+    T.eq(page.period.Text:GetText(), "Season")
+    T.eq(table.concat(w:MenuItems(page.period), ", "), "This week, Last week, Season, All time")
+    local mine = page.total.agg.matches
+    w:PickMenuItem("All characters", page.char)
     T.eq(filters.char, "all")
-    T.contains(w:VisibleText(page), "Warsong Gulch")
+    T.eq(page.char.Text:GetText(), "All characters")
+    T.ok(page.total.agg.matches > mine, "every character")
+    w:PickMenuItem("All time", page.period)
+    T.eq(filters.period, "all")
+    T.eq(page.total.agg.matches, 100)
+    local text = w:VisibleText(page)
+    T.contains(text, "All battlegrounds")
+    T.contains(text, "Warsong Gulch")
+    T.contains(text, "Darkspear Islands", "the name of a battleground never played")
+    T.notContains(text, "2997")
+    w:Hover(page.total)
+    CheckTip(w, "total tooltip")
+    T.contains(w:TooltipText(), "All time, all characters")
+    w:Hover(page.rows[2])
+    CheckTip(w, "row tooltip")
+    T.contains(w:TooltipText(), "Records")
+    w:Reload()
+    w.ns.UI.ShowTab("statistics")
+    T.eq(w.ns.UI.Page("statistics").period.Text:GetText(), "All time", "kept after a /reload")
+end)
+
+T.test("statistics: the share window", function()
+    local w = WithMatches(100)
+    local UI = w.ns.UI
+    UI.ShowTab("statistics")
+    local page = UI.Page("statistics")
+    T.contains(w:VisibleText(page.community), "Community: no code imported")
+    w:Hover(page.share)
+    CheckTip(w, "share button tooltip")
     w:Click(page.share)
     local share = w.env.BattleLedgerForeverShare
     T.ok(share:IsShown())
+    T.eq(share:GetFrameStrata(), "DIALOG")
     T.contains(share.codeText or "", "BLF1:")
+    CheckGameText(w:VisibleText(share), "share window")
     share.paste:SetText("not a code")
     w:Click(share.import)
     T.contains(w:VisibleText(share), "No code found")
+    w:Click(share.close)
+    T.no(share:IsShown())
 end)
 
-T.test("history: most recent first, scrolling, deleting with a right click", function()
-    local w = WithMatches(60)
-    local UI = w.ns.UI
-    UI.ShowTab("history")
-    local page = UI.Page("history")
-    local list = page.list
-    T.eq(#list.items, 60)
-    T.ok(list.items[1].time > list.items[2].time, "most recent first")
-    T.contains(w:VisibleText(page), "matches: 60")
-    w:Wheel(list, -1)
-    T.eq(list.offset, 3)
-    w:Wheel(list, 1)
-    T.eq(list.offset, 0)
-    list:SetOffset(1000)
-    T.eq(list.offset, 40, "never past the end")
-    list:SetOffset(0)
-    local first = list.rows[1].item
-    local tip = w:TooltipText(w:Hover(list.rows[1]))
-    T.contains(tip, "Right click: delete")
-    w:Click(list.rows[1], "RightButton")
-    local confirm = w.env.BattleLedgerForeverConfirm
-    T.ok(confirm:IsShown())
-    w:Click(confirm.accept)
-    T.eq(#w.ns.db.matches, 59)
-    T.ok(list.rows[1].item ~= first, "the list was refreshed")
-end)
-
-T.test("history: a new filter goes back to the top, a refresh does not", function()
-    local w = WithMatches(80)
-    local UI = w.ns.UI
-    UI.ShowTab("history")
-    local page = UI.Page("history")
-    page.list:SetOffset(20)
-    UI.Refresh()
-    T.eq(page.list.offset, 20)
-    w:Click(page.filters.result or page.filters.cta)
-    T.eq(page.list.offset, 0)
-    w:Click(page.export)
-    T.ok(w.env.BattleLedgerForeverExport:IsShown())
-end)
-
-T.test("kills: chart of 7, 30 or 90 days, character or account", function()
-    local w = WithMatches(40)
-    local UI = w.ns.UI
-    UI.ShowTab("kills")
-    local page = UI.Page("kills")
-    T.eq(#page.series, 30)
-    local shown = 0
-    for _, bar in ipairs(page.bars) do
-        if bar:IsShown() then
-            shown = shown + 1
-        end
-    end
-    T.eq(shown, 30)
-    w:Click(page.dayButtons[1])
-    T.eq(w.ns.db.settings.kills.days, 7)
-    T.eq(#page.series, 7)
-    T.no(page.bars[8]:IsShown())
-    w:Click(page.dayButtons[3])
-    T.eq(#page.series, 90)
-    w:Click(page.scopeButtons[2])
-    T.eq(w.ns.db.settings.kills.scope, "account")
-    local today = page.bars[90]
-    T.eq(today.item.day, "2026-12-08")
-    local tip = w:TooltipText(w:Hover(today))
-    T.contains(tip, "HKs:")
-    T.contains(w:VisibleText(page), "1,200")
-end)
-
-T.test("characters: sort, ignore, follow and delete", function()
+---------------------------------------------------------------------------
+-- Characters
+---------------------------------------------------------------------------
+T.test("characters: sort, ignore, follow and delete with the game's menu", function()
     local w = H.World()
     w.saved.BattleLedgerForeverDB = {
         version = 1,
@@ -323,46 +602,61 @@ T.test("characters: sort, ignore, follow and delete", function()
     UI.ShowTab("characters")
     local page = UI.Page("characters")
     T.eq(#page.rows, 3)
+    T.contains(w:VisibleText(page), "Account total")
+    T.eq(page.total.cells.kills:GetText(), "2,000")
     w:Click(page.header.buttons.kills)
     T.eq(w.ns.db.settings.characters.sort, "kills")
     T.eq(page.rows[1].key, "Testchar Brightwood")
+    T.eq(page.header.buttons.kills.text:GetText(), "HKs v")
     w:Click(page.header.buttons.kills)
     T.eq(page.rows[1].key, "Brisa Vale", "reversed")
     w:Click(page.header.buttons.name)
     T.eq(page.rows[1].key, "Ardan Stonebrook", "names from A")
 
-    -- Ignore Ardan: it leaves the list, the box shows it again.
-    local row = page.list.rows[1]
-    w:Click(row, "RightButton")
-    local menu = w.env.BattleLedgerForeverMenu
-    w:Click(Find(w, menu, "Ignore"))
+    -- Ignore Ardan: it leaves the list and the total, the box shows it again.
+    w:Click(page.list.rows[1], "RightButton")
+    T.eq(w:MenuItems()[1], "Ardan Stonebrook")
+    w:PickMenuItem("Ignore")
     T.eq(w.ns.db.characters["Ardan Stonebrook"].ignored, true)
     T.eq(#page.rows, 2)
+    T.eq(page.total.cells.kills:GetText(), "1,500")
     T.contains(w:VisibleText(page), "Show ignored characters (1)")
     w:Click(page.showIgnored)
     T.eq(#page.rows, 3)
     T.contains(w:VisibleText(page), "(ignored)")
+    w:Click(page.list.rows[1], "RightButton")
+    w:PickMenuItem("Follow")
+    T.eq(w.ns.db.characters["Ardan Stonebrook"].ignored, nil)
+    T.eq(page.total.cells.kills:GetText(), "2,000")
 
     -- The character played cannot be deleted; another one can.
     for _, r in ipairs(page.list.rows) do
         if r.item and r.item.key == "Testchar Brightwood" then
             w:Hover(r)
-            T.contains(w:TooltipText(), "cannot be deleted, but it can be ignored")
+            CheckTip(w, "character tooltip")
+            T.contains(w:TooltipText(), "Character being played")
             w:Click(r, "RightButton")
-            T.eq(Find(w, menu, "Delete"), nil)
-            UI.CloseMenu()
+            T.eq(MenuItem(w, "Delete..."), nil)
+            T.ok(MenuItem(w, "Cancel"))
         end
     end
     for _, r in ipairs(page.list.rows) do
         if r.item and r.item.key == "Brisa Vale" then
             w:Click(r, "RightButton")
-            w:Click(Find(w, menu, "Delete"))
-            w:Click(w.env.BattleLedgerForeverConfirm.accept)
+            w:PickMenuItem("Delete...")
+            local confirm = w.env.BattleLedgerForeverConfirm
+            T.ok(confirm:IsShown())
+            T.contains(w:VisibleText(confirm), "Brisa Vale")
+            w:Click(confirm.accept)
         end
     end
     T.eq(w.ns.db.characters["Brisa Vale"], nil)
+    T.eq(#page.rows, 2)
 end)
 
+---------------------------------------------------------------------------
+-- Counter, buttons, alerts
+---------------------------------------------------------------------------
 T.test("counter: off by default, lines, lock and position", function()
     local w = H.LoggedIn()
     local UI = w.ns.UI
@@ -404,6 +698,7 @@ T.test("minimap button: tooltip, clicks and drag around the minimap", function()
     local tip = w:TooltipText(w:Hover(b))
     T.contains(tip, "Rank 2: 700 points to rank 3")
     T.contains(tip, "HKs today: 10")
+    T.contains(tip, "open or close the panel")
     CheckTip(w, "minimap tooltip")
     w:Click(b, "LeftButton")
     T.ok(UI.IsShown())
@@ -429,24 +724,28 @@ T.test("add-on menu of the game: click and tooltip", function()
     w.env.BattleLedgerForever_OnAddonCompartmentLeave()
 end)
 
-T.test("PvP window button: found late, on the right of the tabs, moved with Shift", function()
+T.test("PvP window button: found late, under the column of tabs, moved with Shift", function()
     local w = H.LoggedIn()
     local env = w.env
     w:Advance(3)
     T.eq(env.BattleLedgerForeverPvPButton:GetParent(), env.UIParent, "no PvP window yet")
-    local pvp = env.CreateFrame("Frame", "PVPRankFrame", env.UIParent)
-    local tabs = env.CreateFrame("Frame", "CharacterFrameModeTabs", env.UIParent)
-    w:Advance(1)
+    local pvp, tabs = PvPWindow(w)
     local b = env.BattleLedgerForeverPvPButton
     T.eq(b:GetParent(), pvp)
-    local point, relative, relativePoint = b:GetPoint(1)
-    T.eq(point, "BOTTOMLEFT")
+    T.eq(b:GetFrameLevel(), 60, "above the PvP window")
+    local point, relative, relativePoint, x, y = b:GetPoint(1)
+    T.eq(point, "TOP")
     T.eq(relative, tabs)
-    T.eq(relativePoint, "BOTTOMRIGHT")
+    T.eq(relativePoint, "BOTTOM")
+    T.eq(x, 0)
+    T.eq(y, -4)
+    pvp:Show()
+    T.ok(b:IsVisible())
     local tip = w:TooltipText(w:Hover(b))
     T.contains(tip, "Warsong Gulch")
     T.contains(tip, "Win / loss and matches for rank 3")
     T.contains(tip, "Warsong Gulch | 100 / 25    7 W / 28 L")
+    T.contains(tip, "Click: open or close the panel.")
     CheckTip(w, "PvP tooltip")
     -- A drag without Shift does nothing.
     w:Drag(b)
@@ -454,30 +753,26 @@ T.test("PvP window button: found late, on the right of the tabs, moved with Shif
     w.state.shift = true
     b.__x, b.__y = 160, 560
     w:Drag(b)
-    T.eq(w.ns.db.positions["pvp:PVPRankFrame"].x, 60)
+    T.eq(w.ns.db.positions["pvp:PVPRankFrame"].x, 60, "from the top left of the column of tabs")
     T.eq(w.ns.db.positions["pvp:PVPRankFrame"].y, -40)
+    point, relative, relativePoint, x, y = b:GetPoint(1)
+    T.eq(point, "TOPLEFT")
+    T.eq(relative, tabs)
+    T.eq(relativePoint, "TOPLEFT")
+    T.eq(x, 60)
+    T.eq(y, -40)
+    -- Its click opens or closes the panel, opened here with the PvP tab.
+    T.ok(w.ns.UI.IsShown())
+    w:Click(b)
+    T.no(w.ns.UI.IsShown())
+    T.eq(w.ns.db.settings.window.withPvP, false)
     w:Click(b)
     T.ok(w.ns.UI.IsShown())
+    T.eq(w.ns.db.settings.window.withPvP, true)
     w.ns.UI.ResetPositions()
     T.eq(w.ns.db.positions["pvp:PVPRankFrame"], nil)
-end)
-
-T.test("PvP window button: another frame with /blf attach, then /blf auto", function()
-    local w = H.LoggedIn()
-    local env = w.env
-    local UI = w.ns.UI
-    local ok, msg = UI.SetPvPFrame("NoSuchFrame")
-    T.no(ok)
-    T.contains(msg, "No frame named")
-    local other = env.CreateFrame("Frame", "HonorFrame", env.UIParent)
-    ok = UI.SetPvPFrame("HonorFrame")
-    T.ok(ok)
-    T.eq(env.BattleLedgerForeverPvPButton:GetParent(), other)
-    T.eq(w.ns.db.settings.pvpButton.frame, "HonorFrame")
-    local pvp = env.CreateFrame("Frame", "PVPRankFrame", env.UIParent)
-    msg = UI.AutoPvPFrame()
-    T.contains(msg, "Automatic detection")
-    T.eq(env.BattleLedgerForeverPvPButton:GetParent(), pvp)
+    point = b:GetPoint(1)
+    T.eq(point, "TOP")
 end)
 
 T.test("queue pop: sound on Master, flash, countdown, second sound, closed on entering", function()
@@ -563,6 +858,9 @@ T.test("weekly cap alert turned off", function()
     T.notContains(w:ChatText(), "[error frame]")
 end)
 
+---------------------------------------------------------------------------
+-- Options
+---------------------------------------------------------------------------
 T.test("options: registered in the AddOns menu, every box changes its setting", function()
     local w = H.LoggedIn()
     T.eq(#w.categories, 1)
@@ -572,6 +870,9 @@ T.test("options: registered in the AddOns menu, every box changes its setting", 
     local panel = w.env.BattleLedgerForeverOptions
     T.ok(panel:IsShown())
     CheckGameText(w:VisibleText(panel), "options")
+    T.ok(panel.withPvP:GetChecked())
+    w:Click(panel.withPvP)
+    T.eq(w.ns.db.settings.window.withPvP, false)
     T.ok(panel.minimap:GetChecked())
     w:Click(panel.minimap)
     T.eq(w.ns.db.settings.minimap.shown, false)
@@ -589,14 +890,42 @@ T.test("options: registered in the AddOns menu, every box changes its setting", 
     w:Click(panel.useCommunity)
     T.eq(w.ns.db.settings.data.useCommunity, false)
     -- Every option has a tooltip.
-    for _, check in ipairs({ panel.pvpButton, panel.tagFlash, panel.capAlert, panel.useCommunity }) do
+    for _, check in ipairs({ panel.withPvP, panel.pvpButton, panel.tagFlash, panel.capAlert, panel.useCommunity }) do
         T.ok(#w:TooltipText(w:Hover(check)) > 0)
+        CheckTip(w, "option tooltip")
     end
     for _, button in ipairs({ panel.resetPositions, panel.importAgain, panel.forget, panel.export, panel.share,
-        panel.characters, panel.clearCommunity, panel.counterReset }) do
+        panel.clearCommunity, panel.counterReset }) do
         local tip = w:TooltipText(w:Hover(button))
         T.ok(tip:find("\n"), "a tooltip with an explanation")
     end
+end)
+
+T.test("options: the panel with the PvP tab, applied at once", function()
+    local w = H.LoggedIn()
+    local UI = w.ns.UI
+    local pvp = PvPWindow(w)
+    pvp:Show()
+    T.ok(UI.IsShown())
+    UI.OpenOptions()
+    local panel = w.env.BattleLedgerForeverOptions
+    w:Click(panel.withPvP)
+    T.eq(w.ns.db.settings.window.withPvP, false)
+    T.no(UI.IsShown(), "closed at once")
+    w:Click(panel.withPvP)
+    T.eq(w.ns.db.settings.window.withPvP, true)
+    T.ok(UI.IsShown(), "opened at once")
+    T.eq(UI.Mode(), "docked")
+    -- Opened alone, it goes beside the PvP tab.
+    UI.frame:Hide()
+    pvp:Hide()
+    UI.Show()
+    T.eq(UI.Mode(), "alone")
+    pvp:Show()
+    w:Click(panel.withPvP)
+    w:Click(panel.withPvP)
+    T.eq(UI.Mode(), "docked")
+    T.noErrors(w)
 end)
 
 T.test("options: the import state, the buttons of the data section", function()
@@ -609,12 +938,14 @@ T.test("options: the import state, the buttons of the data section", function()
     w:Click(panel.importAgain)
     T.contains(w:ChatText(), "Honorable Kills Forever is not enabled")
     w:Click(panel.export)
-    T.ok(w.env.BattleLedgerForeverExport:IsShown())
-    w:Click(panel.characters)
-    T.eq(w.ns.UI.CurrentTab(), "characters")
-    T.eq(w.ns.UI.frame:GetFrameStrata(), "DIALOG", "above the options of the game")
-    w.ns.UI.Hide()
-    T.eq(w.ns.UI.frame:GetFrameStrata(), "HIGH")
+    local export = w.env.BattleLedgerForeverExport
+    T.ok(export:IsShown())
+    T.eq(export:GetFrameStrata(), "DIALOG", "above the options of the game")
+    T.ok(export.native, "the game's window")
+    w:Click(export.close)
+    T.no(export:IsShown())
+    w:Click(panel.share)
+    T.ok(w.env.BattleLedgerForeverShare:IsShown())
 end)
 
 T.test("options in combat: opened after the combat", function()

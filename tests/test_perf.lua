@@ -6,7 +6,7 @@ local T, H = ...
 local Mock = H.Mock
 
 local NOW = Mock.DEFAULT_NOW
-local TABS = { "overview", "ranks", "battlegrounds", "history", "kills", "characters" }
+local TABS = { "summary", "statistics", "characters" }
 local LIMIT = 1.0 -- seconds, for any single action
 
 local function BigWorld(count)
@@ -37,7 +37,7 @@ local function Time(fn)
 end
 
 for _, count in ipairs({ 3000, 5000 }) do
-    T.test(count .. " matches: statistics, tabs, scrolling, a new match", function()
+    T.test(count .. " matches: statistics, tabs, a minute open, a new match", function()
         local w = BigWorld(count)
         local S, UI = w.ns.Stats, w.ns.UI
         local times, order = {}, {}
@@ -52,10 +52,8 @@ for _, count in ipairs({ 3000, 5000 }) do
         end)
         measure("battleground statistics", function()
             S.Invalidate()
-            S.BattlegroundStats({ char = "all", period = "all", faction = "all", cta = "all" })
-        end)
-        measure("history list", function()
-            S.History({ char = "all", period = "all", faction = "all", cta = "all", bg = "all" })
+            S.BattlegroundStats({ char = "all", period = "all", faction = "all", cta = "all",
+                tagFaction = "Alliance" })
         end)
         for _, id in ipairs(TABS) do
             measure("tab " .. id, function()
@@ -63,14 +61,15 @@ for _, count in ipairs({ 3000, 5000 }) do
                 UI.ShowTab(id)
             end)
         end
-        UI.ShowTab("history")
-        local list = UI.Page("history").list
-        T.eq(#list.items, count)
-        measure("100 scroll steps", function()
-            for i = 1, 100 do
-                list:SetOffset(i * 17)
-            end
+        local statistics = UI.Page("statistics")
+        T.eq(statistics.total.agg.matches, w.ns.Stats.BattlegroundStats({ char = "current", period = "season",
+            faction = "all", cta = "all", bg = "all", tagFaction = "Alliance" }).total.matches)
+        UI.ShowTab("summary")
+        w:Queue(1, "Warsong Gulch")
+        measure("a minute with the Summary open, in queue", function()
+            w:Run(60, 1)
         end)
+        w:QueueDrop(1)
         measure("new match recorded", function()
             w:PlayMatch("Warsong Gulch", 489, { points = 100, kills = 12 })
         end)
