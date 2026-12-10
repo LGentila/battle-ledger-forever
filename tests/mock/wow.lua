@@ -10,6 +10,9 @@
 --     game's own frame, tab, inset and menu templates (checked in the game
 --     on 2026-12-09) can be switched off with NewWorld{ noTemplates = true },
 --     to test the drawing used when they are missing;
+--   * only the game's art (atlases) listed below can be put on a texture,
+--     after C_Texture.GetAtlasInfo has found it; NewWorld{ noAtlases = true }
+--     removes it, to test the plain colors used when it is missing;
 --   * a "secret" value raises an error when it is compared with a number,
 --     added, concatenated, formatted, indexed or turned into a string;
 --   * calling a frame method that does not exist raises an error;
@@ -150,6 +153,10 @@ local VALID_POINTS = {
     BOTTOMLEFT = true, BOTTOM = true, BOTTOMRIGHT = true,
 }
 
+local VALID_LAYERS = {
+    BACKGROUND = true, BORDER = true, ARTWORK = true, OVERLAY = true, HIGHLIGHT = true,
+}
+
 local VALID_TEMPLATES = {
     BackdropTemplate = true,
     UIPanelButtonTemplate = true,
@@ -172,6 +179,26 @@ local GAME_TEMPLATES = {
     WowStyle1DropdownTemplate = true,
 }
 Mock.GAME_TEMPLATES = GAME_TEMPLATES
+
+-- The game's art the add-on uses, by atlas name, as C_Texture.GetAtlasInfo
+-- gives it. Taken from the game's code (Forever's character window); the
+-- sizes are made up, the add-on does not read them.
+local ATLASES = {
+    ["UI-Character-Info-General-BG"] = { width = 398, height = 466 },
+}
+Mock.ATLASES = ATLASES
+
+local function AtlasInfo(world, name)
+    local atlas = type(name) == "string" and not world.state.noAtlases and ATLASES[name]
+    if not atlas then
+        return nil
+    end
+    return {
+        elementName = name, width = atlas.width, height = atlas.height,
+        leftTexCoord = 0, rightTexCoord = 1, topTexCoord = 0, bottomTexCoord = 1,
+        tilesHorizontally = false, tilesVertically = false, file = 1234567,
+    }
+end
 
 local VALID_SCRIPTS = {
     OnEvent = true, OnUpdate = true, OnShow = true, OnHide = true, OnEnter = true, OnLeave = true,
@@ -300,12 +327,16 @@ Define("Region", nil, {
             self.__world:__FireVisibility(self, shown)
         end
     end,
-    SetDrawLayer = function() end,
-    GetDrawLayer = function() return "ARTWORK", 0 end,
+    SetDrawLayer = function(self, layer, subLevel)
+        assert(VALID_LAYERS[layer], "SetDrawLayer: invalid layer " .. tostring(layer))
+        self.__layer, self.__subLevel = layer, subLevel or 0
+    end,
+    GetDrawLayer = function(self) return self.__layer or "ARTWORK", self.__subLevel or 0 end,
     IsMouseOver = function() return false end,
 })
 
 local function RegionChild(world, parent, kind, name, layer)
+    assert(layer == nil or VALID_LAYERS[layer], "invalid draw layer " .. tostring(layer))
     local r = world:__NewObject(kind, name, parent)
     r.__layer = layer
     table.insert(parent.__regions, r)
@@ -317,12 +348,27 @@ Define("Texture", "Region", {
         local t = type(texture)
         assert(texture == nil or t == "string" or t == "number", "SetTexture: invalid texture")
         self.__texture = texture
+        self.__color, self.__atlas = nil, nil
     end,
     GetTexture = function(self) return self.__texture end,
     SetColorTexture = function(self, r, g, b, a)
         assert(type(r) == "number" and type(g) == "number" and type(b) == "number", "SetColorTexture: numbers expected")
         self.__color = { r, g, b, a or 1 }
+        self.__texture, self.__atlas = nil, nil
     end,
+    -- The game draws nothing for an atlas it does not have: an error here, so
+    -- the add-on has to ask C_Texture.GetAtlasInfo first.
+    SetAtlas = function(self, atlas, useAtlasSize)
+        assert(type(atlas) == "string", "SetAtlas: atlas name expected")
+        local info = AtlasInfo(self.__world, atlas)
+        assert(info, "SetAtlas: unknown atlas " .. atlas)
+        self.__atlas = atlas
+        self.__texture, self.__color = nil, nil
+        if useAtlasSize then
+            self:SetSize(info.width, info.height)
+        end
+    end,
+    GetAtlas = function(self) return self.__atlas end,
     SetTexCoord = function() end,
     SetVertexColor = function(self, r, g, b, a) self.__vertex = { r, g, b, a or 1 } end,
     GetVertexColor = function(self)
@@ -400,8 +446,13 @@ Define("Frame", "Region", {
             table.insert(parent.__children, self)
         end
     end,
-    CreateTexture = function(self, name, layer)
-        return RegionChild(self.__world, self, "Texture", name, layer)
+    CreateTexture = function(self, name, layer, template, subLevel)
+        assert(template == nil, "CreateTexture: no texture template is simulated")
+        assert(subLevel == nil or (type(subLevel) == "number" and subLevel >= -8 and subLevel <= 7),
+            "CreateTexture: sublevel out of -8..7")
+        local t = RegionChild(self.__world, self, "Texture", name, layer)
+        t.__subLevel = subLevel or 0
+        return t
     end,
     CreateFontString = function(self, name, layer, template)
         local fs = RegionChild(self.__world, self, "FontString", name, layer)
@@ -836,6 +887,7 @@ function Mock.DefaultState(opts)
     return {
         locale = opts.locale or "enUS",
         noTemplates = opts.noTemplates or nil,
+        noAtlases = opts.noAtlases or nil,
         build = { version = "1.60.1", build = "64321", date = "Nov 20 2026", toc = 16001 },
         player = {
             name = "Testchar", surname = "Brightwood", class = "WARRIOR", classLocalized = "Warrior",
@@ -980,8 +1032,9 @@ function World:__InstallFrames(env)
         ScrollFrame = "ScrollFrame", Slider = "Slider", StatusBar = "StatusBar", GameTooltip = "GameTooltip",
         DropdownButton = "DropdownButton",
     }
-    local function Region(f, kind, key, layer)
+    local function Region(f, kind, key, layer, subLevel)
         local r = RegionChild(world, f, kind, nil, layer)
+        r.__subLevel = subLevel or 0
         f[key] = r
         return r
     end
@@ -990,8 +1043,10 @@ function World:__InstallFrames(env)
         f[key] = c
         return c
     end
+    -- The game's grey marble, under the inset's border.
     local function Inset(f)
-        Region(f, "Texture", "Bg", "BACKGROUND")
+        Region(f, "Texture", "Bg", "BACKGROUND", -5)
+        f.Bg:SetTexture("Interface\\FrameGeneral\\UI-Background-Marble")
         Child(f, "Frame", "NineSlice")
     end
     env.CreateFrame = function(frameType, name, parent, template)
@@ -1016,7 +1071,11 @@ function World:__InstallFrames(env)
         end
         local f = world:__NewObject(kind, name, parent)
         if templates.ButtonFrameTemplate then
-            Region(f, "Texture", "Bg", "BACKGROUND")
+            -- The game's grey rock, under the title bar.
+            Region(f, "Texture", "Bg", "BACKGROUND", -6)
+            f.Bg:SetTexture("Interface\\FrameGeneral\\UI-Background-Rock")
+            f.Bg:SetPoint("TOPLEFT", f, "TOPLEFT", 2, -21)
+            f.Bg:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -2, 2)
             Child(f, "Frame", "NineSlice")
             Child(f, "Frame", "PortraitContainer")
             Region(f.PortraitContainer, "Texture", "portrait", "OVERLAY")
@@ -1169,6 +1228,12 @@ function World:__InstallFrames(env)
             end,
         }
     end
+    env.C_Texture = {
+        GetAtlasInfo = function(atlas)
+            assert(type(atlas) == "string", "GetAtlasInfo: atlas name expected")
+            return AtlasInfo(world, atlas)
+        end,
+    }
     env.C_XMLUtil = {
         GetTemplateInfo = function(name)
             if VALID_TEMPLATES[name] and not (GAME_TEMPLATES[name] and world.state.noTemplates) then
