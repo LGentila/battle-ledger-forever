@@ -14,7 +14,7 @@ local L = ns.L
 ns.ADDON_NAME = ADDON_NAME
 ns.TITLE = "Battle Ledger Forever" -- the same in every language
 ns.VERSION = "1.0.0"
-ns.DB_VERSION = 1
+ns.DB_VERSION = 2
 ns.RANK_FACTION_ID = 2800 -- the PvP rank is the renown of this major faction
 
 ---------------------------------------------------------------------------
@@ -632,6 +632,40 @@ end
 -- version n into version n + 1. Version 1 is the first one.
 local MIGRATIONS = {}
 ns.MIGRATIONS = MIGRATIONS
+
+-- 1 -> 2 (the new window): three tabs instead of six, two filters in the
+-- Statistics tab, no more History and Kills tabs, a new place for the PvP
+-- button. The matches and the days of honorable kills are all kept. It runs
+-- before the defaults are applied: nothing is sure to be there.
+local OLD_TABS = { battlegrounds = "statistics", characters = "characters" }
+local CHARACTER_COLUMNS = { name = true, level = true, rank = true, cap = true, kills = true }
+MIGRATIONS[1] = function(db)
+    local settings = type(db.settings) == "table" and db.settings or nil
+    if settings then
+        if type(settings.window) == "table" then
+            settings.window.tab = OLD_TABS[settings.window.tab] or "summary"
+        end
+        local filters = settings.filters
+        if type(filters) == "table" then
+            filters.history = nil
+            if type(filters.bg) == "table" then
+                filters.bg.faction, filters.bg.cta, filters.bg.bg = nil, nil, nil
+            end
+        end
+        settings.kills = nil
+        local characters = settings.characters
+        if type(characters) == "table" and not CHARACTER_COLUMNS[characters.sort] then
+            characters.sort, characters.desc = "rank", true
+        end
+    end
+    if type(db.positions) == "table" then
+        for key in pairs(db.positions) do
+            if type(key) == "string" and key:match("^pvp:") then
+                db.positions[key] = nil
+            end
+        end
+    end
+end
 
 local function Migrate(db)
     local version = tonumber(db.version) or ns.DB_VERSION

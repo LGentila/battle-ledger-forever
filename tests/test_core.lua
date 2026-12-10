@@ -116,7 +116,7 @@ T.test("first run creates the saved data with its defaults", function()
     local ns = w.ns
     local db = w.env.BattleLedgerForeverDB
     T.ok(ns.isFirstRun)
-    T.eq(db.version, 1)
+    T.eq(db.version, 2)
     T.ok(db.contributorId:match("^[0-9a-z]+$") and #db.contributorId == 8, "anonymous contributor id")
     T.eq(db.settings.minimap.shown, true)
     T.eq(db.settings.counter.shown, false)
@@ -139,6 +139,58 @@ T.test("data of a newer version is not downgraded", function()
     w.saved.BattleLedgerForeverDB = { version = 3, matches = {} }
     w:Login()
     T.eq(w.env.BattleLedgerForeverDB.version, 3)
+end)
+
+T.test("version 1 data gets the settings of the new window, and keeps the rest", function()
+    local w = H.World()
+    w.saved.BattleLedgerForeverDB = {
+        version = 1,
+        settings = {
+            window = { tab = "history", welcomeDismissed = true },
+            filters = {
+                bg = { char = "all", period = "week", faction = "current", cta = "only" },
+                history = { char = "all", period = "all", faction = "all", cta = "all", bg = "all" },
+            },
+            kills = { days = 7, scope = "account" },
+            characters = { sort = "seen", desc = false, showIgnored = true },
+        },
+        positions = {
+            ["pvp:PVPRankFrame"] = { point = "TOPLEFT", x = 10, y = -10 },
+            main = { point = "TOPLEFT", x = 5, y = -5 },
+        },
+        matches = { { time = 1, char = "Brisa Vale", key = "489", result = "win" } },
+    }
+    w:Login()
+    local db = w.env.BattleLedgerForeverDB
+    T.eq(db.version, 2)
+    local s = db.settings
+    T.eq(s.window.tab, "summary", "the History tab is gone")
+    T.eq(s.window.welcomeDismissed, true, "kept")
+    T.eq(s.window.withPvP, true, "a new setting gets its default")
+    T.eq(s.filters.bg.char, "all", "kept")
+    T.eq(s.filters.bg.period, "week", "kept")
+    T.eq(s.filters.bg.faction, nil)
+    T.eq(s.filters.bg.cta, nil)
+    T.eq(s.filters.history, nil)
+    T.eq(s.kills, nil)
+    T.eq(s.characters.sort, "rank", "no more column of the last login")
+    T.eq(s.characters.showIgnored, true, "kept")
+    T.eq(db.positions["pvp:PVPRankFrame"], nil, "the PvP button has a new place")
+    T.ok(db.positions.main, "the window keeps its place")
+    T.eq(#db.matches, 1, "the matches are kept")
+end)
+
+T.test("version 1: the tab that was open becomes the tab that replaces it", function()
+    local tabs = {
+        overview = "summary", ranks = "summary", battlegrounds = "statistics", history = "summary",
+        kills = "summary", characters = "characters",
+    }
+    for old, new in pairs(tabs) do
+        local w = H.World()
+        w.saved.BattleLedgerForeverDB = { version = 1, settings = { window = { tab = old } } }
+        w:Login()
+        T.eq(w.env.BattleLedgerForeverDB.settings.window.tab, new, old)
+    end
 end)
 
 T.test("character keys", function()

@@ -175,7 +175,7 @@ end
 D.SETTINGS = {
     minimap = { shown = true, angle = 200 },
     pvpButton = { shown = true },
-    window = { tab = "overview", welcomeDismissed = false },
+    window = { tab = "summary", welcomeDismissed = false, withPvP = true },
     counter = {
         shown = false,
         locked = false,
@@ -191,9 +191,7 @@ D.SETTINGS = {
     data = { useCommunity = true },
     export = { names = false },
     filters = {
-        bg = { char = "current", period = "season", faction = "current", cta = "all" },
-        history = { char = "all", period = "all", faction = "all", cta = "all", bg = "all" },
+        bg = { char = "current", period = "season" }, -- the Statistics tab
     },
-    kills = { days = 30, scope = "char" },
     characters = { sort = "rank", desc = true, showIgnored = false },
 }
