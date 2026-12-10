@@ -388,7 +388,7 @@ function S.PickBest(rows, capped)
     return best, set
 end
 
--- Everything the Ranks tab, the overview and the PvP window button show.
+-- Everything the Summary tab and the PvP window button show.
 function S.RankView()
     local v = {}
     local s, hidden = ns.Rank.GetState()
@@ -438,10 +438,12 @@ function S.RankView()
 end
 
 ---------------------------------------------------------------------------
--- Filters (Battlegrounds and History tabs)
+-- Filters (Statistics tab)
 ---------------------------------------------------------------------------
 -- filters: char ("current"/"all"), period ("week"/"lastweek"/"season"/"all"),
--- faction ("current"/"all"), cta ("all"/"only"/"without"), bg ("all"/key).
+-- faction ("current"/"all"), cta ("all"/"only"/"without"), bg ("all"/key),
+-- tagFaction (a faction: only its queue times count, as they depend a lot on
+-- the faction).
 function S.MakeFilter(filters)
     filters = filters or {}
     local charKey = filters.char == "current" and ns.charKey or nil
@@ -494,7 +496,7 @@ end
 local function FilterSignature(filters)
     filters = filters or {}
     return table.concat({ filters.char or "", filters.period or "", filters.faction or "", filters.cta or "",
-        filters.bg or "", ns.charKey or "" }, "|")
+        filters.bg or "", filters.tagFaction or "", ns.charKey or "" }, "|")
 end
 
 local function NewAggregate()
@@ -601,11 +603,12 @@ function S.Finish(agg)
     return agg
 end
 
--- Statistics per battleground for the Battlegrounds tab, with the filters.
+-- Statistics per battleground for the Statistics tab, with the filters.
 -- Returns { keys = { key, ... }, byKey = { [key] = aggregate }, total = aggregate }.
 function S.BattlegroundStats(filters)
     return Cached("bg:" .. FilterSignature(filters), function()
         local keep = S.MakeFilter(filters)
+        local tagFaction = filters and filters.tagFaction
         local out = { keys = {}, byKey = {}, total = NewAggregate() }
         local _, all = ns.BG.List()
         for _, bg in ipairs(all) do
@@ -629,7 +632,8 @@ function S.BattlegroundStats(filters)
         -- Queue times: every invitation counts, expired ones too.
         for _, q in ipairs(ns.db.queues) do
             local tag = tonumber(q.tag)
-            if q.key and tag and keep(q, q.popAt or q.ended or q.queuedAt) then
+            if q.key and tag and (not tagFaction or q.faction == tagFaction)
+                and keep(q, q.popAt or q.ended or q.queuedAt) then
                 local agg = out.byKey[q.key]
                 if agg then
                     table.insert(agg.tags, tag)
@@ -642,22 +646,6 @@ function S.BattlegroundStats(filters)
         end
         S.Finish(out.total)
         return out
-    end)
-end
-
--- The matches of the History tab, most recent first.
-function S.History(filters)
-    return Cached("history:" .. FilterSignature(filters), function()
-        local keep = S.MakeFilter(filters)
-        local list = {}
-        local matches = ns.db.matches
-        for i = #matches, 1, -1 do
-            local m = matches[i]
-            if keep(m) then
-                list[#list + 1] = m
-            end
-        end
-        return list
     end)
 end
 
@@ -694,6 +682,23 @@ function S.Today()
     return Summarize(function(m)
         return m.char == key and m.day == day, m.day ~= nil and m.day < day
     end)
+end
+
+-- The same matches, oldest first, for the tooltip of the Summary tab.
+function S.TodayMatches()
+    local day, key = ns.GetDayKey(0), ns.charKey
+    local list = {}
+    local matches = ns.db.matches
+    for i = #matches, 1, -1 do
+        local m = matches[i]
+        if m.day ~= nil and m.day < day then
+            break
+        end
+        if m.char == key and m.day == day then
+            table.insert(list, 1, m)
+        end
+    end
+    return list
 end
 
 -- Matches of the session (since login, not since a /reload).

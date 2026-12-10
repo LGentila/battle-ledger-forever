@@ -282,7 +282,7 @@ local function Dataset()
     }
 end
 
-T.test("Battlegrounds tab: every filter", function()
+T.test("Statistics tab: every filter", function()
     local queues = {
         { char = "Testchar Brightwood", key = "489", faction = "Alliance", tag = 120, season = 1, popAt = NOW - 4000,
             outcome = "entered" },
@@ -342,17 +342,29 @@ T.test("Battlegrounds tab: every filter", function()
     T.eq(stats.byKey["489"].matches, 3)
 end)
 
-T.test("history: newest first, with the battleground filter", function()
-    local w = WithData(Dataset())
+T.test("Statistics tab: the queue times of the faction played only, the battleground filter", function()
+    local queues = {
+        { char = "Testchar Brightwood", key = "489", faction = "Alliance", tag = 120, season = 1, popAt = NOW - 4000 },
+        { char = "Brisa Vale", key = "489", faction = "Alliance", tag = 240, season = 1, popAt = NOW - 5000 },
+        { char = "Corvin Ashdown", key = "489", faction = "Horde", tag = 600, season = 1, popAt = NOW - 6000 },
+    }
+    local w = WithData(Dataset(), queues)
     local S = w.ns.Stats
-    local list = S.History({ char = "all", period = "all", faction = "all", cta = "all", bg = "all" })
-    T.eq(#list, 7)
-    T.eq(list[1].key, "529")
-    for i = 2, #list do
-        T.ok((list[i - 1].time or 0) >= (list[i].time or 0) or list[i - 1] == list[i], "sorted")
-    end
-    list = S.History({ char = "all", period = "all", faction = "all", cta = "all", bg = "529" })
-    T.eq(#list, 1)
+    local filters = { char = "all", period = "all", faction = "all", cta = "all", bg = "all" }
+    local stats = S.BattlegroundStats(filters)
+    T.eq(stats.byKey["489"].tagN, 3, "without tagFaction: every queue")
+    T.eq(stats.byKey["489"].matches, 6, "the matches of both factions")
+    filters.tagFaction = "Alliance"
+    stats = S.BattlegroundStats(filters)
+    T.eq(stats.byKey["489"].tagN, 2, "the Horde queue is left out")
+    T.near(stats.byKey["489"].tagMean, 180)
+    T.eq(stats.byKey["489"].matches, 6, "the matches stay")
+    T.eq(stats.total.tagN, 2)
+    filters.tagFaction = "Horde"
+    T.eq(S.BattlegroundStats(filters).byKey["489"].tagN, 1, "another cache entry")
+    filters.bg = "529"
+    stats = S.BattlegroundStats(filters)
+    T.eq(stats.total.matches, 1, "only the matches of that battleground")
 end)
 
 T.test("the cache is cleared by a new match", function()
@@ -388,6 +400,26 @@ T.test("today and session", function()
     w:Relog()
     T.eq(w.ns.Stats.Session().matches, 0, "a new login starts a new session")
     T.eq(w.ns.Stats.Today().matches, 2)
+    local list = w.ns.Stats.TodayMatches()
+    T.eq(#list, 2)
+    T.eq(list[1].key, "489", "oldest first")
+    T.eq(list[2].key, "529")
+end)
+
+T.test("the matches of today: this character only, not the day before", function()
+    local w = H.LoggedIn()
+    local day, yesterday = w.ns.GetDayKey(0), w.ns.GetDayKey(1)
+    w.ns.db.matches = {
+        H.Match({ time = NOW - 86400, day = yesterday, result = "win" }),
+        H.Match({ time = NOW - 600, day = day, result = "loss" }),
+        H.Match({ time = NOW - 500, day = day, char = "Brisa Vale", result = "win" }),
+        H.Match({ time = NOW - 400, day = day, result = "win" }),
+    }
+    local list = w.ns.Stats.TodayMatches()
+    T.eq(#list, 2)
+    T.eq(list[1].result, "loss")
+    T.eq(list[2].result, "win")
+    T.eq(w.ns.Stats.Today().matches, 2, "the same matches as the counts")
 end)
 
 T.test("characters: cap left, not played this week, sorting", function()
