@@ -9,8 +9,8 @@ Battle Ledger Forever is an all-in-one PvP add-on for **World of Warcraft Foreve
 - `BattleLedgerForever.toc`, `Bindings.xml`, `*.lua`, `UI/*.lua`: the add-on, at the root (the CurseForge packager expects the TOC there). Load order is the TOC.
 - Logic, no interface: `Core.lua` (secret value helpers, events, timers, saved data, migrations, characters, log), `Rank.lua`, `Battlegrounds.lua` (list, keys, Call to Arms, calendar), `Kills.lua`, `Queue.lua`, `Matches.lua`, `Stats.lua` (all the calculations), `Import.lua`, `Share.lua`, `Export.lua`, `Diagnostics.lua` (`/blf check`), `Slash.lua`.
 - `Locales.lua`: every text, English and French side by side (`KEY = { "English", "Français" }`). `Defaults.lua`: built-in starting values and default settings.
-- `UI/`: hand-made widgets (`Widgets.lua`), the window and its six tabs, counter, buttons, alerts, options.
-- `tests/`: `run.lua` (runner), `mock/wow.lua` (simulation of the game API: frames, events, time, queues, matches, calendar, secret values), `lib/` (test functions, helpers), `fixtures/` (invented HKF and RPF data), one `test_*.lua` per module.
+- `UI/`: widgets built from the game's templates with a drawing of their own as fallback (`Widgets.lua`), the panel docked to the PvP tab or alone (`MainFrame.lua`) and its three tabs (`Summary.lua`, `Statistics.lua`, `Characters.lua`), the share window, counter, buttons, alerts, options.
+- `tests/`: `run.lua` (runner), `mock/wow.lua` (simulation of the game API: frames, templates and menus, events, time, queues, matches, calendar, secret values; `noTemplates` removes the game's templates), `lib/` (test functions, helpers), `fixtures/` (invented HKF and RPF data), one `test_*.lua` per module.
 - `docs/`: `DATA_FORMAT.md` (saved data), `SHARE_CODE.md`, `CURSEFORGE.md`, `TEST-EN-JEU.md` (in-game test plan, French), `PROMPT-v1.md`.
 - `reference/`: the code of RPF 1.1.0 and HKF 2.1.0, for reading only.
 

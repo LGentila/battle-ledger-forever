@@ -1,6 +1,6 @@
 # Saved data format
 
-Battle Ledger Forever saves everything in one table, `BattleLedgerForeverDB`, in the file `WTF\Account\<account>\SavedVariables\BattleLedgerForever.lua`. This document describes version 1 of that table, as written by the add-on 1.0.0.
+Battle Ledger Forever saves everything in one table, `BattleLedgerForeverDB`, in the file `WTF\Account\<account>\SavedVariables\BattleLedgerForever.lua`. This document describes version 2 of that table, as written by the add-on 1.0.0. The first test builds (8 and 9 December 2026) wrote version 1: see [Migrations](#migrations).
 
 The add-on only **reads** the data of Honorable Kills Forever (`HonorableKillsForeverDB`) and Rank Points Forever (`RankPointsForeverDB`), after its own `ADDON_LOADED`. It never writes to them.
 
@@ -19,7 +19,7 @@ The add-on only **reads** the data of Honorable Kills Forever (`HonorableKillsFo
 
 | Field | Content |
 | --- | --- |
-| `version` | Version of the format: `1`. Migrations to later versions are in `Core.lua` (`ns.MIGRATIONS`). |
+| `version` | Version of the format: `2`. Migrations to later versions are in `Core.lua` (`ns.MIGRATIONS`). |
 | `created` | When the table was created. |
 | `contributorId` | Anonymous identifier of the account in share codes: 8 random characters (`0-9`, `a-z`), drawn once. |
 | `settings` | Settings of the account (below). |
@@ -30,7 +30,7 @@ The add-on only **reads** the data of Honorable Kills Forever (`HonorableKillsFo
 | `weeks` | One record per week, by week key (below). |
 | `bgNames` | `[battleground key] = name`, the last name the game gave. Used for matches of a battleground that is no longer in the list. |
 | `bgAliases` | `[old key] = new key`, when a battleground first seen in the game's list (its list identifier) turns out to have another instance identifier. |
-| `ctaOverride` | Call to Arms set with `/blf cta` or the Ranks tab, until the weekly reset: `{ key, name, expires }`, or `{ none = true, expires }` for "no Call to Arms". `nil` when the add-on finds it by itself. |
+| `ctaOverride` | Call to Arms set with `/blf cta` or the Summary tab, until the weekly reset: `{ key, name, expires }`, or `{ none = true, expires }` for "no Call to Arms". `nil` when the add-on finds it by itself. |
 | `measuresFrom` | Set by "Forget measures" (`/blf forget`): matches recorded before this time are no longer used as measures. The history keeps them. |
 | `community` | Values imported from share codes (below). |
 | `imports` | What was taken from Honorable Kills Forever and Rank Points Forever (below). |
@@ -45,10 +45,11 @@ Default values are filled in at each login (as `ApplyDefaults` in Honorable Kill
 | --- | --- | --- |
 | `minimap.shown` | `true` | Minimap button shown. |
 | `minimap.angle` | `200` | Position of the minimap button around the minimap, in degrees. |
-| `pvpButton.shown` | `true` | Button on the PvP window shown. |
-| `pvpButton.frame` | none | Frame chosen with `/blf attach <FrameName>`; `nil` for automatic detection. |
-| `window.tab` | `"overview"` | Last tab opened. |
-| `window.welcomeDismissed` | `false` | The welcome text of the overview was closed. |
+| `pvpButton.shown` | `true` | Button under the tabs of the character window shown. |
+| `pvpButton.frame` | none | Frame chosen with `/blf attach <FrameName>` (the panel and the button go on it); `nil` for automatic detection. |
+| `window.tab` | `"summary"` | Last tab opened: `"summary"`, `"statistics"` or `"characters"`. |
+| `window.welcomeDismissed` | `false` | The welcome text of the Summary tab was closed. |
+| `window.withPvP` | `true` | The panel opens with the PvP tab of the character window. Set to `false` when the player closes the panel there by hand, and back to `true` when they open it there (or with the option). |
 | `counter.shown` | `false` | On-screen counter shown. |
 | `counter.locked` | `false` | Counter locked (cannot move, lets the clicks through). |
 | `counter.rows.<row>` | | Lines of the counter: `hkTotal`, `hkToday`, `capLeft`, `rankLeft` and `queue` on; `hkYesterday`, `hkAccount` and `session` off. |
@@ -61,18 +62,15 @@ Default values are filled in at each login (as `ApplyDefaults` in Honorable Kill
 | `alerts.matchLine` | `true` | End of match line in the chat. |
 | `data.useCommunity` | `true` | Use the values of share codes until the player has their own measures. |
 | `export.names` | `false` | Character names in the CSV export (numbers otherwise). |
-| `filters.bg` | `char = "current"`, `period = "season"`, `faction = "current"`, `cta = "all"` | Filters of the Battlegrounds tab. |
-| `filters.history` | everything `"all"` | Filters of the History tab (`char`, `period`, `faction`, `cta`, `bg`). |
-| `kills.days` | `30` | Days shown by the chart of the Kills tab: 7, 30 or 90. |
-| `kills.scope` | `"char"` | Chart of the character (`"char"`) or of the account (`"account"`). |
+| `filters.bg` | `char = "current"`, `period = "season"` | The two dropdowns of the Statistics tab. |
 | `characters.sort`, `characters.desc` | `"rank"`, `true` | Sort of the Characters tab. |
 | `characters.showIgnored` | `false` | Show the ignored characters in the Characters tab. |
 
-Filter values: `char` is `"current"` or `"all"`; `period` is `"week"`, `"lastweek"`, `"season"` or `"all"`; `faction` is `"current"` or `"all"`; `cta` is `"all"`, `"only"` or `"without"`; `bg` is `"all"` or a battleground key.
+Filter values: `char` is `"current"` or `"all"`; `period` is `"week"`, `"lastweek"`, `"season"` or `"all"`. The queue times of the Statistics tab are always those of the faction played.
 
 ## `positions`
 
-`[frame] = { point = "TOPLEFT", x, y }`, relative to the top left corner of the screen: `main` (the window), `counter`, `tag` (the countdown of the queue pop). The button of the PvP window is saved as `["pvp:<FrameName>"] = { x, y }`, relative to the top left corner of that frame. `/blf reset` empties the table.
+`[frame] = { point = "TOPLEFT", x, y }`, relative to the top left corner of the screen: `main` (the panel when it is alone; beside the PvP tab, it follows the character window), `counter`, `tag` (the countdown of the queue pop). The button of the PvP window is saved as `["pvp:<FrameName>"] = { x, y }`, relative to the top left corner of the column of tabs of the character window (`CharacterFrameModeTabs`), or of the frame chosen with `/blf attach`. `/blf reset` empties the table.
 
 ## `characters`
 
@@ -151,3 +149,9 @@ One record per finished queue, oldest first, 3,000 at most: `char`, `key`, `fact
 - `pendingRpf = { [first name] = count }`: matches of Rank Points Forever not linked to a character yet.
 
 Taking the data again (Options, Data, "Import again") never counts anything twice: a match is a duplicate when it has the same first name, the same battleground, and an end **or** entering time within 5 seconds of a match already there.
+
+## Migrations
+
+At each login, before the defaults are filled in, the table is brought to the current version, one step at a time (`ns.MIGRATIONS` in `Core.lua`). Each step checks what it reads: nothing is sure to be there.
+
+- **1 to 2** (the panel with three tabs): `window.tab` becomes `"statistics"` for the old Battlegrounds tab, stays `"characters"`, and becomes `"summary"` for every other tab. `filters.history`, `filters.bg.faction`, `filters.bg.cta`, `filters.bg.bg` and `kills` are removed. A sort of the Characters tab on a column that is gone goes back to the rank. The saved positions of the PvP window button (`"pvp:<FrameName>"`) are removed, since the button has a new place. Matches, queues, weeks, characters and the days of honorable kills are not touched.
