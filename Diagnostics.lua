@@ -3,8 +3,9 @@
 -- It fills the "to check in the game" list of the roadmap: versions, which
 -- functions and events the client has and the last values they gave, the
 -- rank, the weekly cap and the Call to Arms with their source, the fields of
--- the scoreboard, the battleground list, what the matches measured, and the
--- last 200 lines of the internal log. It never contains a character name.
+-- the scoreboard, the battleground list, what the matches measured, the
+-- game templates used by the windows, and the last 200 lines of the internal
+-- log. It never contains a character name.
 
 local _, ns = ...
 local L = ns.L
@@ -25,6 +26,8 @@ local FUNCTIONS = {
     "GetPVPLastWeekStats", "GetStatistic", "GetCurrentArenaSeason", "GetServerTime", "issecretvalue",
     "C_AddOns.GetAddOnMetadata", "C_AddOns.IsAddOnLoaded", "Settings.RegisterCanvasLayoutCategory",
     "Settings.OpenToCategory", "AddonCompartmentFrame", "UIErrorsFrame", "SOUNDKIT",
+    "C_XMLUtil.GetTemplateInfo", "MenuUtil.CreateContextMenu", "PanelTemplates_SetTab", "PanelTemplates_TabResize",
+    "ButtonFrameTemplate_HidePortrait",
 }
 
 local SOUND_NAMES = { "PVP_THROUGH_QUEUE", "READY_CHECK", "RAID_WARNING", "ALARM_CLOCK_WARNING_3" }
@@ -285,6 +288,28 @@ local function Data(add)
         Value(settings.alerts.tagSoundChoice), YesNo(settings.alerts.cap))
 end
 
+-- Which of the game's templates the windows use (false: missing, the
+-- add-on draws its own), where the window is, and the PvP window found.
+local function Interface(add)
+    add("")
+    add("[interface]")
+    local UI = ns.UI
+    local names = {}
+    for name, used in pairs(UI.templates) do
+        names[#names + 1] = name .. "=" .. YesNo(used)
+    end
+    table.sort(names)
+    add("templates: %s", #names > 0 and table.concat(names, ", ") or "none used yet")
+    local frame, name, forced = UI.PvPFrame()
+    local window = UI.frame
+    add("window: shown %s, mode %s, tab %s, size %sx%s; with the PvP tab %s",
+        YesNo(UI.IsShown()), Value(UI.Mode()), Value(UI.CurrentTab()),
+        Value(window and math.floor(window:GetWidth() + 0.5)), Value(window and math.floor(window:GetHeight() + 0.5)),
+        YesNo(ns.db.settings.window.withPvP))
+    add("PvP window: %s (found %s, chosen by hand %s, shown %s); tabs column %s", Value(name), YesNo(frame ~= nil),
+        YesNo(forced), YesNo(frame ~= nil and frame:IsVisible()), YesNo(UI.FrameByName("CharacterFrameModeTabs")))
+end
+
 local function Log(add)
     add("")
     add("[log]")
@@ -301,7 +326,7 @@ function Dg.Build()
         lines[#lines + 1] = ok and text or fmt
     end
     for _, section in ipairs({ Versions, Functions, Events, RankState, CallToArms, Battlegrounds, Scoreboard,
-        Measures, Data, Log }) do
+        Measures, Data, Interface, Log }) do
         local ok, err = pcall(section, add)
         if not ok then
             add("error in a section: %s", tostring(err))
