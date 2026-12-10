@@ -26,6 +26,14 @@ T.test("the list comes from the game", function()
     T.eq(#all, 4)
 end)
 
+T.test("a battleground never played has its name under the key it leads to", function()
+    local w = H.LoggedIn()
+    local BG = w.ns.BG
+    T.eq(BG.Name("2997"), "Darkspear Islands", "the key of the built-in values")
+    T.eq(BG.Name("2900"), "Darkspear Islands", "the identifier of the game's list")
+    T.eq(BG.Name("12345"), "12345", "a key nobody knows stays as it is")
+end)
+
 T.test("a battleground played once gets its instance key", function()
     local w = H.LoggedIn()
     w:PlayMatch("Warsong Gulch", 1191, { points = 100 })

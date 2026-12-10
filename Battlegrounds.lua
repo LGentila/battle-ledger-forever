@@ -30,7 +30,8 @@ B.lastScan = nil        -- diagnostics: result of the last calendar scan
 ---------------------------------------------------------------------------
 -- Name of a battleground key, in the language it was last seen in.
 -- Names of the game's list by key, for keys never played (filled by
--- ReadList), and the keys the list does not know (until the next List()).
+-- ReadList with the list's identifiers, and by List with the keys they lead
+-- to), and the keys the list does not know (until the next List()).
 local listNames, listMisses = {}, {}
 
 function B.Name(key)
@@ -47,7 +48,7 @@ function B.Name(key)
         return byName
     end
     if not listNames[key] and not listMisses[key] then
-        B.ReadList()
+        B.List()
         if not listNames[key] then
             listMisses[key] = true
         end
@@ -216,6 +217,7 @@ function B.List()
             seen[key] = true
             bg.key = key
             bg.seed = ns.D.FindBattleground(key, bg.name)
+            listNames[key] = bg.name
             table.insert(all, bg)
         end
     end
