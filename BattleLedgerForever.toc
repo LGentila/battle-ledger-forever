@@ -28,12 +28,10 @@ Export.lua
 Diagnostics.lua
 UI\Widgets.lua
 UI\MainFrame.lua
-UI\Overview.lua
-UI\Ranks.lua
-UI\Battlegrounds.lua
-UI\History.lua
-UI\Kills.lua
+UI\Summary.lua
+UI\Statistics.lua
 UI\Characters.lua
+UI\Share.lua
 UI\Counter.lua
 UI\Buttons.lua
 UI\Alerts.lua
