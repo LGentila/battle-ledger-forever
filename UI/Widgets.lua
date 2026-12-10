@@ -1,11 +1,15 @@
 -- Battle Ledger Forever: pieces shared by the windows.
 --
--- Only templates known to exist on WoW Forever are used, the ones Honorable
+-- Only templates known to exist on WoW Forever are used. The ones Honorable
 -- Kills Forever and Rank Points Forever use: BackdropTemplate,
 -- UIPanelButtonTemplate, UICheckButtonTemplate, UIPanelScrollFrameTemplate
--- and UIPanelCloseButton. Tabs, menus, lists, bars and charts are drawn here
--- with plain frames and textures. Nothing is protected: every window opens in
--- combat too.
+-- and UIPanelCloseButton. And the game's own window templates, checked in
+-- the game on 2026-12-09: ButtonFrameTemplate (the window), InsetFrameTemplate
+-- (the dark boxes), PanelTabButtonTemplate (the tabs under the window) and
+-- WowStyle1DropdownTemplate (the dropdowns), with the game's menus
+-- (MenuUtil). Each of these is still created in a pcall: if one is missing,
+-- the old drawing with plain frames and textures is used instead. Nothing
+-- is protected: every window opens in combat too.
 
 local _, ns = ...
 local L = ns.L
@@ -161,6 +165,15 @@ function UI.Panel(name, parent, width, height)
     f:SetSize(width, height)
     UI.Backdrop(f)
     return f
+end
+
+-- A frame of the game by its name, or nil.
+function UI.FrameByName(name)
+    local f = type(name) == "string" and _G[name]
+    if type(f) == "table" and type(f.IsObjectType) == "function" and f:IsObjectType("Frame") then
+        return f
+    end
+    return nil
 end
 
 -- Escape closes the window.
@@ -337,7 +350,8 @@ function UI.SetCheckEnabled(check, enabled)
     UI.TextColor(check.label, enabled and C.WHITE or C.GREY)
 end
 
--- A flat button, for the tabs and the choices of the Kills tab.
+-- A flat button: the tabs under the window when the game's tab template
+-- is missing.
 function UI.TabButton(parent, text, onClick)
     local b = CreateFrame("Button", nil, parent)
     b:SetHeight(22)
@@ -424,30 +438,269 @@ function UI.Cycle(parent, format, options, get, set, tip)
     return b
 end
 
--- A horizontal bar: SetValue(fraction, color).
-function UI.Bar(parent, width, height, color)
-    local f = CreateFrame("Frame", nil, parent)
-    f:SetSize(width, height)
-    f.bg = f:CreateTexture(nil, "BACKGROUND")
-    f.bg:SetAllPoints(f)
-    UI.SetColor(f.bg, C.WHITE, 0.12)
-    f.fill = f:CreateTexture(nil, "ARTWORK")
-    f.fill:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
-    f.fill:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 0, 0)
-    f.color = color or C.GOLD
-    function f:SetValue(fraction, fillColor)
-        fraction = ns.Clamp(tonumber(fraction) or 0, 0, 1)
-        self.value = fraction
-        UI.SetColor(self.fill, fillColor or self.color, 0.9)
-        if fraction <= 0 then
-            self.fill:Hide()
-        else
-            self.fill:SetWidth(math.max(1, width * fraction))
-            self.fill:Show()
+-- "5 W / 20 L": wins (or wins and losses) for the next rank, as Rank Points
+-- Forever shows them.
+function UI.NeedText(row)
+    if not row.winsNeeded then
+        return L.DASH
+    elseif row.winsNeeded == 1 and row.lossesNeeded == 1 then
+        return L.NEED_ANY
+    elseif row.lossesNeeded then
+        return L.NEED_BOTH:format(row.winsNeeded, row.lossesNeeded)
+    end
+    return L.NEED_WINS:format(row.winsNeeded)
+end
+
+---------------------------------------------------------------------------
+-- The game's window templates
+---------------------------------------------------------------------------
+-- UI.templates[name]: true when the template was used, false when it is
+-- missing (then the old drawing is used), for /blf check.
+UI.templates = {}
+
+-- Asks the game whether it knows a template, when it can tell.
+local function KnowsTemplate(name)
+    if type(C_XMLUtil) == "table" and type(C_XMLUtil.GetTemplateInfo) == "function" then
+        local ok, info = pcall(C_XMLUtil.GetTemplateInfo, name)
+        if ok and info == nil then
+            return false
         end
     end
-    f:SetValue(0)
+    return true
+end
+
+-- A frame made from one of the game's templates, or nil when the template
+-- is missing: the caller then draws its own.
+function UI.FromTemplate(frameType, name, parent, template)
+    if UI.templates[template] == false or not KnowsTemplate(template) then
+        UI.templates[template] = false
+        return nil
+    end
+    local ok, frame = pcall(CreateFrame, frameType, name, parent, template)
+    if ok and type(frame) == "table" then
+        UI.templates[template] = true
+        return frame
+    end
+    UI.templates[template] = false
+    ns.Log("ui", "template %s missing: %s", template, tostring(frame))
+    return nil
+end
+
+-- Calls a function of the game when it exists, without letting an error
+-- through. Returns true when it ran.
+local function TryGame(name, ...)
+    local fn = _G[name]
+    return type(fn) == "function" and pcall(fn, ...) or false
+end
+
+function UI.SetWindowTitle(f, title)
+    if f.native then
+        if type(f.SetTitle) == "function" and pcall(f.SetTitle, f, title) then
+            return
+        end
+        local fs = f.TitleText or (f.TitleContainer and f.TitleContainer.TitleText)
+        if type(fs) == "table" and fs.SetText then
+            fs:SetText(title)
+            return
+        end
+    end
+    if not f.titleText then
+        f.titleText = UI.Text(f, "GameFontNormal", nil, "CENTER")
+        f.titleText:SetPoint("TOP", f, "TOP", 0, f.native and -5 or -9)
+    end
+    f.titleText:SetText(title)
+end
+
+-- A window in the game's style: frame, title bar, close button. No
+-- portrait, no button bar, no big inset: each block has its own.
+-- f.native says whether the game's template is used; f.close is the close
+-- button.
+function UI.Window(name, parent, width, height, title)
+    local f = UI.FromTemplate("Frame", name, parent, "ButtonFrameTemplate")
+    if f then
+        f.native = true
+        TryGame("ButtonFrameTemplate_HidePortrait", f)
+        TryGame("ButtonFrameTemplate_HideButtonBar", f)
+        TryGame("ButtonFrameTemplate_HideAttic", f)
+        for _, key in ipairs({ "Inset", "PortraitContainer" }) do
+            local part = f[key]
+            if type(part) == "table" and part.Hide then
+                part:Hide()
+            end
+        end
+        f.close = f.CloseButton
+    end
+    if not (f and type(f.close) == "table") then
+        f = f or UI.Panel(name, parent, width, height)
+        f.close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
+        f.close:SetPoint("TOPRIGHT", f, "TOPRIGHT", -2, -2)
+    end
+    f:SetSize(width, height)
+    UI.SetWindowTitle(f, title or ns.TITLE)
     return f
+end
+
+-- A dark box, as in the game's windows. Texts go on the box itself or on
+-- its children: a frame drawn below it would be hidden by its background.
+function UI.Inset(parent)
+    local f = UI.FromTemplate("Frame", nil, parent, "InsetFrameTemplate")
+    if f then
+        f.native = true
+        return f
+    end
+    f = CreateFrame("Frame", nil, parent, BACKDROP_TEMPLATE)
+    UI.Backdrop(f, 0.45, { 0.45, 0.45, 0.45, 0.8 })
+    return f
+end
+
+-- A tab under a window. frame.Tabs is filled, and the tabs of a named frame
+-- are named <frame>TabN, as the game's PanelTemplates functions expect.
+-- Placed by the caller.
+function UI.WindowTab(frame, index, text, onClick)
+    local name = frame:GetName() and (frame:GetName() .. "Tab" .. index) or nil
+    local tab = UI.FromTemplate("Button", name, frame, "PanelTabButtonTemplate")
+    if tab then
+        tab.native = true
+        tab:SetText(text)
+        if not TryGame("PanelTemplates_TabResize", tab, 0) then
+            tab:SetWidth(math.max(60, math.ceil(tab:GetTextWidth() or 0) + 30))
+        end
+    else
+        tab = UI.TabButton(frame, text)
+        tab:SetHeight(24)
+    end
+    tab:SetID(index)
+    tab:SetScript("OnClick", onClick)
+    frame.Tabs = frame.Tabs or {}
+    frame.Tabs[index] = tab
+    return tab
+end
+
+function UI.SelectWindowTab(frame, index)
+    local tabs = frame.Tabs or {}
+    if tabs[1] and tabs[1].native and TryGame("PanelTemplates_SetNumTabs", frame, #tabs)
+        and TryGame("PanelTemplates_SetTab", frame, index) then
+        return
+    end
+    for i, tab in ipairs(tabs) do
+        if tab.SetSelected then
+            tab:SetSelected(i == index)
+        else
+            tab:SetEnabled(i ~= index)
+        end
+    end
+end
+
+-- A dropdown of the game: one choice among options ({ { value, text } } or a
+-- function giving them); get() gives the value, set(value) changes it. When
+-- the game's dropdown is missing: a button that goes through the choices,
+-- showing cycleFormat ("Period: %s"). d:Refresh() shows the current choice.
+function UI.Dropdown(parent, width, options, get, set, cycleFormat, tip)
+    local function List()
+        if type(options) == "function" then
+            return options()
+        end
+        return options
+    end
+    local d = UI.FromTemplate("DropdownButton", nil, parent, "WowStyle1DropdownTemplate")
+    if d and type(d.SetupMenu) == "function" then
+        d.native = true
+        d:SetWidth(width)
+        local function Generator(_, root)
+            for _, option in ipairs(List()) do
+                local value = option.value
+                root:CreateRadio(option.text, function()
+                    return get() == value
+                end, function()
+                    set(value)
+                end, value)
+            end
+        end
+        if pcall(d.SetupMenu, d, Generator) then
+            function d:Refresh()
+                if not (self.IsMenuOpen and self:IsMenuOpen()) then
+                    pcall(self.GenerateMenu, self)
+                end
+            end
+            if tip then
+                UI.SetTip(d, { tip[1], tip[2] })
+            end
+            return d
+        end
+        UI.templates.WowStyle1DropdownTemplate = false
+        d:Hide()
+    end
+    return UI.Cycle(parent, cycleFormat, options, get, set, tip and tip[2])
+end
+
+-- A menu at the mouse, for a right click. items: { text, func, checked,
+-- radio (a choice among several), title }. The game's menu when it has
+-- one, else the add-on's own.
+function UI.ContextMenu(owner, items)
+    if type(MenuUtil) == "table" and type(MenuUtil.CreateContextMenu) == "function" then
+        local ok = pcall(MenuUtil.CreateContextMenu, owner, function(_, root)
+            for _, item in ipairs(items) do
+                local func = item.func or function() end
+                if item.title then
+                    root:CreateTitle(item.text)
+                elseif item.radio then
+                    root:CreateRadio(item.text, function()
+                        return item.checked and true or false
+                    end, func)
+                else
+                    root:CreateButton(item.text, func)
+                end
+            end
+        end)
+        if ok then
+            UI.templates.MenuUtil = true
+            return
+        end
+    end
+    UI.templates.MenuUtil = false
+    local list = {}
+    for _, item in ipairs(items) do
+        if not item.title then
+            list[#list + 1] = item
+        end
+    end
+    return UI.Menu(owner, list)
+end
+
+-- A bar with a text in the middle, in the game's style:
+-- bar:SetProgress(fraction, color, text).
+function UI.ProgressBar(parent, width, height)
+    local bar = CreateFrame("StatusBar", nil, parent)
+    bar:SetSize(width, height)
+    bar:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar")
+    bar:SetMinMaxValues(0, 1)
+    bar:SetValue(0)
+    bar.bg = bar:CreateTexture(nil, "BACKGROUND")
+    bar.bg:SetAllPoints(bar)
+    UI.SetColor(bar.bg, { 0, 0, 0 }, 0.6)
+    -- The border and the text are above the bar.
+    bar.border = CreateFrame("Frame", nil, bar, BACKDROP_TEMPLATE)
+    bar.border:SetPoint("TOPLEFT", bar, "TOPLEFT", -3, 3)
+    bar.border:SetPoint("BOTTOMRIGHT", bar, "BOTTOMRIGHT", 3, -3)
+    if bar.border.SetBackdrop then
+        bar.border:SetBackdrop({
+            edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 10,
+            insets = { left = 2, right = 2, top = 2, bottom = 2 },
+        })
+        bar.border:SetBackdropBorderColor(0.55, 0.55, 0.55, 0.9)
+    end
+    bar.text = UI.Text(bar.border, "GameFontHighlightSmall", C.WHITE, "CENTER")
+    bar.text:SetPoint("CENTER", bar, "CENTER", 0, 0)
+    function bar:SetProgress(fraction, color, text)
+        fraction = ns.Clamp(tonumber(fraction) or 0, 0, 1)
+        self.value = fraction
+        self:SetValue(fraction)
+        color = color or C.GOLD
+        self:SetStatusBarColor(color[1], color[2], color[3])
+        self.text:SetText(text or "")
+    end
+    bar:SetProgress(0)
+    return bar
 end
 
 ---------------------------------------------------------------------------
@@ -794,7 +1047,7 @@ end
 -- opts: name, title, hint, readOnly, check = { label, tip }, width, height.
 function UI.TextWindow(opts)
     local width, height = opts.width or 640, opts.height or 420
-    local f = UI.Panel(opts.name, UIParent, width, height)
+    local f = UI.Window(opts.name, UIParent, width, height, opts.title or ns.TITLE)
     f:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
     f:SetFrameStrata("DIALOG")
     f:SetClampedToScreen(true)
@@ -802,21 +1055,19 @@ function UI.TextWindow(opts)
     f:Hide()
     f.text = ""
 
-    f.title = UI.Text(f, "GameFontNormal")
-    f.title:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -12)
-    f.title:SetText(opts.title or ns.TITLE)
     f.hint = UI.Text(f, "GameFontHighlightSmall")
-    f.hint:SetPoint("TOPLEFT", f.title, "BOTTOMLEFT", 0, -4)
-    f.hint:SetPoint("RIGHT", f, "RIGHT", -36, 0)
+    f.hint:SetPoint("TOPLEFT", f, "TOPLEFT", 14, -32)
+    f.hint:SetPoint("RIGHT", f, "RIGHT", -14, 0)
     f.hint:SetText(opts.hint or "")
-    local close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
-    close:SetPoint("TOPRIGHT", f, "TOPRIGHT", -2, -2)
+    local inset = UI.Inset(f)
+    inset:SetPoint("TOPLEFT", f, "TOPLEFT", 10, -50)
+    inset:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -10, 38)
 
-    f.scroll, f.edit = UI.ScrollEdit(f, opts.name .. "Scroll", width - 50, opts.readOnly and function()
+    f.scroll, f.edit = UI.ScrollEdit(inset, opts.name .. "Scroll", width - 64, opts.readOnly and function()
         return f.text
     end)
-    f.scroll:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -56)
-    f.scroll:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -32, 44)
+    f.scroll:SetPoint("TOPLEFT", inset, "TOPLEFT", 8, -6)
+    f.scroll:SetPoint("BOTTOMRIGHT", inset, "BOTTOMRIGHT", -28, 6)
     f.edit:SetScript("OnEscapePressed", function()
         f:Hide()
     end)
@@ -824,12 +1075,12 @@ function UI.TextWindow(opts)
     f.selectAll = UI.Button(f, L.SELECT_ALL, function()
         f:SelectAll()
     end)
-    f.selectAll:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 12, 12)
+    f.selectAll:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 12, 10)
     f.count = UI.Text(f, "GameFontHighlightSmall")
     f.count:SetPoint("LEFT", f.selectAll, "RIGHT", 10, 0)
     if opts.check then
         f.check = UI.Check(f, opts.check.label, nil, opts.check.tip)
-        f.check:SetPoint("BOTTOMLEFT", f, "BOTTOM", 40, 11)
+        f.check:SetPoint("BOTTOMLEFT", f, "BOTTOM", 40, 9)
     end
 
     function f:SetText(text)
@@ -889,15 +1140,15 @@ function UI.SavePosition(frame, key)
             point = "TOPLEFT", x = math.floor(left - parentLeft + 0.5), y = math.floor(top - parentTop + 0.5),
         }
     end
-    UI.ApplyPosition(frame, key)
+    UI.PlaceSaved(frame, key)
 end
 
--- default: { point, relativePoint, x, y }, relative to the screen.
-function UI.ApplyPosition(frame, key, default)
+-- Puts a frame at its saved place, else at its default place. default:
+-- { point, relativePoint, x, y }, relative to the screen.
+function UI.PlaceSaved(frame, key, default)
     if default then
         frame.blfDefaultPosition = default
     end
-    UI.positioned[key] = frame
     local pos = ns.db and ns.db.positions[key]
     frame:ClearAllPoints()
     if type(pos) == "table" and tonumber(pos.x) and tonumber(pos.y) then
@@ -906,6 +1157,12 @@ function UI.ApplyPosition(frame, key, default)
         local d = frame.blfDefaultPosition or { "CENTER", "CENTER", 0, 0 }
         frame:SetPoint(d[1], UIParent, d[2], d[3], d[4])
     end
+end
+
+-- The same, and the frame goes back there with "Reset positions".
+function UI.ApplyPosition(frame, key, default)
+    UI.positioned[key] = frame
+    UI.PlaceSaved(frame, key, default)
 end
 
 -- /blf reset and the options: every window and button back in its place.

@@ -1022,11 +1022,11 @@ function World:__InstallFrames(env)
             Region(f.PortraitContainer, "Texture", "portrait", "OVERLAY")
             Child(f, "Frame", "TitleContainer")
             Region(f.TitleContainer, "FontString", "TitleText", "OVERLAY")
-            f.SetTitle = function(self, text)
-                self.TitleContainer.TitleText:SetText(text)
+            f.SetTitle = function(frame, text)
+                frame.TitleContainer.TitleText:SetText(text)
             end
-            f.GetTitleText = function(self)
-                return self.TitleContainer.TitleText
+            f.GetTitleText = function(frame)
+                return frame.TitleContainer.TitleText
             end
             local close = Child(f, "Button", "CloseButton")
             close:SetPoint("TOPRIGHT", f, "TOPRIGHT", 1, 0)
