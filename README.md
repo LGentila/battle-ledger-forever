@@ -8,7 +8,7 @@ It replaces Rank Points Forever and takes its data. It can also take the data of
 
 ## Features
 
-- **A panel beside the PvP tab**: it opens on the right of the character window when you show its PvP tab, in the game's own style. Elsewhere, it opens alone.
+- **A panel beside the PvP tab**: it opens on the right of the character window when you show its PvP tab, in the game's own style, with the brown background of the character window. Elsewhere, it opens alone.
 - **Rank points of every battleground**: points of a win and of a loss, matches needed for the next rank, rank points per hour, and the best battleground in green.
 - **Weekly cap**: points left before the cap, the matches and hours it takes, an alert when it is reached, and a reminder at login. At the cap, the panel shows where to play for honor.
 - **Call to Arms**: found in the game's calendar. You can also set it yourself until the weekly reset.

@@ -26,6 +26,7 @@ Tout n'est pas à faire le même soir. Les parties 1 à 5 sont les plus importan
 - [ ] Ouvre la fenêtre du personnage, onglet JcJ : le panneau s'ouvre tout seul à droite de la colonne d'onglets, là où était le panneau de RPF.
 - [ ] Il est bien collé à la fenêtre (ni trop haut, ni trop bas, ni par-dessus). Il ne couvre pas le panneau de HKF. Fais une capture d'écran.
 - [ ] Le cadre, le titre, la croix, les onglets du bas, les encarts sombres et les menus ont le même style que les fenêtres du jeu.
+- [ ] Le fond est marron, comme le volet gauche de la fenêtre JcJ (plus de gris), et les encarts sont des zones plus sombres du même marron. Tout reste lisible, même les valeurs grises (estimations). Dans `/blf check`, la ligne « art: » dit `UI-Character-Info-General-BG=yes`.
 - [ ] Change d'onglet de la fenêtre du personnage (Personnage, Réputation...) : le panneau se ferme. Reviens sur JcJ : il revient.
 - [ ] Ferme la fenêtre du personnage : le panneau se ferme aussi. Échap ouvre ensuite le menu du jeu normalement.
 - [ ] Ferme le panneau avec sa croix, puis rouvre l'onglet JcJ : il ne s'ouvre plus tout seul. Rouvre-le avec le petit bouton (ou `/blf`) : il se rouvrira de nouveau avec l'onglet JcJ.

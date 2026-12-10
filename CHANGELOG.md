@@ -6,7 +6,7 @@ First release. Battle Ledger Forever replaces Rank Points Forever and takes its 
 
 ### Added
 
-- **A panel beside the PvP tab**, in the game's own style (its frame, tabs, insets and menus, with a drawing of its own if a template is missing): it opens on the right of the character window with its PvP tab, where the panel of Rank Points Forever was, and alone elsewhere with `/blf`, the minimap button, the game's add-on menu or a key binding. Closed there by hand, it no longer opens with the tab until it is opened there again (also an option).
+- **A panel beside the PvP tab**, in the game's own style (its frame, tabs, insets and menus, and the brown background of the character window, with a drawing of its own if one is missing): it opens on the right of the character window with its PvP tab, where the panel of Rank Points Forever was, and alone elsewhere with `/blf`, the minimap button, the game's add-on menu or a key binding. Closed there by hand, it no longer opens with the tab until it is opened there again (also an option).
 - **Three tabs**: Summary (rank, weekly cap, where to play, today, and a status line for queues, invitations and matches), Statistics and Characters. The details are in the tooltips.
 - **Rank points of each battleground**: points of a win and of a loss (median of your last 3 measures, in and out of the Call to Arms), wins needed for the next rank, rank points per hour, smoothed win rate, and the best battleground in green. Tooltips say where each value comes from.
 - **Built-in starting values** (medians of 46 matches measured with Rank Points Forever), replaced by your own measures as you play: nothing shows "?" at the first login.

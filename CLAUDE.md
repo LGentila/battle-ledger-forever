@@ -10,9 +10,10 @@ Battle Ledger Forever is an all-in-one PvP add-on for **World of Warcraft Foreve
 - Logic, no interface: `Core.lua` (secret value helpers, events, timers, saved data, migrations, characters, log), `Rank.lua`, `Battlegrounds.lua` (list, keys, Call to Arms, calendar), `Kills.lua`, `Queue.lua`, `Matches.lua`, `Stats.lua` (all the calculations), `Import.lua`, `Share.lua`, `Export.lua`, `Diagnostics.lua` (`/blf check`), `Slash.lua`.
 - `Locales.lua`: every text, English and French side by side (`KEY = { "English", "Français" }`). `Defaults.lua`: built-in starting values and default settings.
 - `UI/`: widgets built from the game's templates with a drawing of their own as fallback (`Widgets.lua`), the panel docked to the PvP tab or alone (`MainFrame.lua`) and its three tabs (`Summary.lua`, `Statistics.lua`, `Characters.lua`), the share window, counter, buttons, alerts, options.
-- `tests/`: `run.lua` (runner), `mock/wow.lua` (simulation of the game API: frames, templates and menus, events, time, queues, matches, calendar, secret values; `noTemplates` removes the game's templates), `lib/` (test functions, helpers), `fixtures/` (invented HKF and RPF data), one `test_*.lua` per module.
+- `tests/`: `run.lua` (runner), `mock/wow.lua` (simulation of the game API: frames, templates and menus, events, time, queues, matches, calendar, secret values; `noTemplates` removes the game's templates, `noAtlases` its art), `lib/` (test functions, helpers), `fixtures/` (invented HKF and RPF data), one `test_*.lua` per module.
 - `docs/`: `DATA_FORMAT.md` (saved data), `SHARE_CODE.md`, `CURSEFORGE.md`, `TEST-EN-JEU.md` (in-game test plan, French), `PROMPT-v1.md`.
 - `reference/`: the code of RPF 1.1.0 and HKF 2.1.0, for reading only.
+- The game's own interface code (frames, templates, art, API documentation) is public: the `forever` branch of github.com/Gethe/wow-ui-source, read file by file at `https://raw.githubusercontent.com/Gethe/wow-ui-source/forever/<path>` (for example `Interface/AddOns/Blizzard_UIPanels_Game/Camelot/PVPRankFrame.xml`). Read it before guessing how a frame of the game is built.
 
 ## Commands
 

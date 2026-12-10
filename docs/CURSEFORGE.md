@@ -25,7 +25,7 @@ Battle Ledger Forever records every battleground you play, learns how many rank 
 
 ## Features
 
-- **A panel beside the PvP tab**, in the game's own style: it opens on the right of the character window with its PvP tab, and alone elsewhere. Three tabs: Summary, Statistics, Characters; the details are in the tooltips.
+- **A panel beside the PvP tab**, in the game's own style, brown like the character window: it opens on the right of the character window with its PvP tab, and alone elsewhere. Three tabs: Summary, Statistics, Characters; the details are in the tooltips.
 - **Rank points of every battleground**: points of a win and of a loss, wins needed for the next rank, rank points per hour, and the best battleground in green.
 - **Weekly cap**: points left before the cap, the matches and hours it takes, an alert when it is reached, a reminder at login.
 - **Call to Arms**: found in the game's calendar, or set by you until the weekly reset.
@@ -67,7 +67,7 @@ Battle Ledger Forever enregistre chaque BG que tu joues, apprend combien de poin
 
 ## Fonctionnalités
 
-- **Un panneau à côté de l'onglet JcJ**, dans le style du jeu : il s'ouvre à droite de la fenêtre du personnage avec son onglet JcJ, et seul ailleurs. Trois onglets : Résumé, Statistiques, Personnages ; le détail est dans les infobulles.
+- **Un panneau à côté de l'onglet JcJ**, dans le style du jeu, marron comme la fenêtre du personnage : il s'ouvre à droite de la fenêtre du personnage avec son onglet JcJ, et seul ailleurs. Trois onglets : Résumé, Statistiques, Personnages ; le détail est dans les infobulles.
 - **Points de rang de chaque BG** : points d'une victoire et d'une défaite, victoires nécessaires pour le rang suivant, points de rang par heure, et le meilleur BG en vert.
 - **Plafond hebdomadaire** : points restants avant le plafond, les matchs et les heures qu'il faut, une alerte quand il est atteint, un rappel à la connexion.
 - **Appel aux armes** : trouvé dans le calendrier du jeu, ou réglé par toi jusqu'à la réinitialisation.
@@ -105,7 +105,7 @@ Bugs et idées : [issues GitHub](https://github.com/LGentila/battle-ledger-forev
 ```markdown
 First release. Battle Ledger Forever replaces Rank Points Forever and takes its data.
 
-- A panel beside the PvP tab, in the game's own style, with three tabs: Summary, Statistics, Characters.
+- A panel beside the PvP tab, in the game's own style and brown like the character window, with three tabs: Summary, Statistics, Characters.
 - Rank points of each battleground, weekly cap, Call to Arms, best battleground.
 - Match recording with queue time, honor, kills, killing blows, deaths, damage and healing.
 - Queue pop alert: sound, second sound, flashing icon, countdown.
@@ -121,7 +121,7 @@ First release. Battle Ledger Forever replaces Rank Points Forever and takes its 
 ```markdown
 Première version. Battle Ledger Forever remplace Rank Points Forever et reprend ses données.
 
-- Un panneau à côté de l'onglet JcJ, dans le style du jeu, avec trois onglets : Résumé, Statistiques, Personnages.
+- Un panneau à côté de l'onglet JcJ, dans le style du jeu et marron comme la fenêtre du personnage, avec trois onglets : Résumé, Statistiques, Personnages.
 - Points de rang de chaque BG, plafond hebdomadaire, appel aux armes, meilleur BG.
 - Enregistrement des matchs avec temps de tag, honneur, VH, coups fatals, morts, dégâts et soins.
 - Alerte de tag : son, second son, icône qui clignote, compte à rebours.
