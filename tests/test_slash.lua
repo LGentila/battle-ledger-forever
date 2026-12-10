@@ -244,6 +244,7 @@ T.test("/blf check: every section, no character name", function()
     T.contains(text, "honor 489 win: n=1 median=240")
     T.contains(text, "matches 1; queues 1 (entered=1)")
     T.contains(text, "queue invitation slot 1")
+    T.contains(text, "art: UI-Character-Info-General-BG=yes", "the brown of the window, from the game")
     for _, name in ipairs({ "Testchar", "Brightwood", "Ardan", "Stonebrook" }) do
         T.notContains(text, name, "no character name")
     end

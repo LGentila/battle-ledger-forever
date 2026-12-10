@@ -222,6 +222,53 @@ T.test("the panel without the game's templates: the add-on's own drawing", funct
     T.no(UI.IsShown())
 end)
 
+-- The brown of a window: the game's art, or the plain color, over the whole
+-- frame but its title bar.
+local function CheckBrown(window, atlas, where)
+    local bg = window.windowBg
+    T.ok(bg and bg:IsShown(), where .. ": a background")
+    T.eq(table.concat({ bg:GetDrawLayer() }, " "), "BACKGROUND -7", where .. ": below the boxes")
+    if atlas then
+        T.eq(bg:GetAtlas(), "UI-Character-Info-General-BG", where .. ": the art of the character window")
+    else
+        T.eq(bg:GetAtlas(), nil, where)
+        T.eq(table.concat(bg.__color, ","), "0.16,0.11,0.06,1", where .. ": brown")
+    end
+    if window.native then
+        T.no(window.Bg:IsShown(), where .. ": no grey rock")
+    else
+        T.eq(select(4, window:GetBackdropColor()), 0, where .. ": no black backdrop")
+    end
+end
+
+T.test("the windows are brown like the character window, their boxes a shade of it", function()
+    for _, case in ipairs({
+        { label = "the game's art" },
+        { label = "without the art", opts = { noAtlases = true } },
+        { label = "without the templates", opts = { noTemplates = true } },
+    }) do
+        local w = H.LoggedIn(case.opts)
+        local UI = w.ns.UI
+        local atlas = not (case.opts and case.opts.noAtlases)
+        UI.Show()
+        CheckBrown(UI.frame, atlas, case.label)
+        T.eq(UI.art["UI-Character-Info-General-BG"], atlas, case.label)
+        local inset = UI.Page("summary").whereInset
+        if inset.native then
+            T.eq(table.concat(inset.Bg.__color, ","), "0,0,0,0.45", case.label .. ": a shade, not the grey marble")
+            T.eq(inset.Bg:GetTexture(), nil)
+        else
+            T.eq(select(4, inset:GetBackdropColor()), 0.45, case.label)
+        end
+        CheckBrown(UI.ShowShare(), atlas, case.label .. ", share window")
+        w:Slash("/blf check")
+        CheckBrown(w.env.BattleLedgerForeverCheck, atlas, case.label .. ", /blf check")
+        T.contains(w.env.BattleLedgerForeverCheck.text,
+            "art: UI-Character-Info-General-BG=" .. (atlas and "yes" or "no"))
+        T.noErrors(w)
+    end
+end)
+
 ---------------------------------------------------------------------------
 -- Docked to the PvP tab
 ---------------------------------------------------------------------------

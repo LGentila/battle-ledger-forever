@@ -22,7 +22,7 @@ globals = {
 -- Game functions and objects the add-on reads.
 read_globals = {
     "BackdropTemplateMixin", "BreakUpLargeNumbers", "C_AddOns", "C_BattleNet", "C_Calendar", "C_ChatInfo",
-    "C_DateAndTime", "C_MajorFactions", "C_PvP", "C_Timer", "C_XMLUtil", "ChatFontNormal", "CreateFrame",
+    "C_DateAndTime", "C_MajorFactions", "C_PvP", "C_Texture", "C_Timer", "C_XMLUtil", "ChatFontNormal", "CreateFrame",
     "DEFAULT_CHAT_FRAME", "FlashClientIcon", "MenuUtil",
     "GameFontDisable", "GameFontDisableSmall", "GameFontHighlight", "GameFontHighlightLarge",
     "GameFontHighlightSmall", "GameFontNormal", "GameFontNormalLarge", "GameFontNormalSmall",

@@ -8,8 +8,10 @@
 -- (the dark boxes), PanelTabButtonTemplate (the tabs under the window) and
 -- WowStyle1DropdownTemplate (the dropdowns), with the game's menus
 -- (MenuUtil). Each of these is still created in a pcall: if one is missing,
--- the old drawing with plain frames and textures is used instead. Nothing
--- is protected: every window opens in combat too.
+-- the old drawing with plain frames and textures is used instead. The
+-- windows wear the brown of the game's character window (its art, found in
+-- the game's code), or a plain brown when the game lacks it. Nothing is
+-- protected: every window opens in combat too.
 
 local _, ns = ...
 local L = ns.L
@@ -493,6 +495,68 @@ local function TryGame(name, ...)
     return type(fn) == "function" and pcall(fn, ...) or false
 end
 
+---------------------------------------------------------------------------
+-- The game's art
+---------------------------------------------------------------------------
+-- UI.art[name]: true when the game's art (an atlas) is used, false when it
+-- is missing (then a plain color is used), for /blf check.
+UI.art = {}
+
+-- The brown of the character window around the PvP tab: the background of
+-- its left pane, in the game's code (CharacterFrame.xml of
+-- Blizzard_UIPanels_Game/Camelot). The windows use it instead of the grey
+-- rock of ButtonFrameTemplate, to look like a part of the PvP tab.
+UI.WINDOW_ART = "UI-Character-Info-General-BG"
+
+-- The same brown, as a plain color, when the game does not have the art
+-- (the average color of that pane), and how dark the boxes make it.
+local WINDOW_COLOR = { 0.16, 0.11, 0.06 }
+local INSET_SHADE = 0.45
+
+-- Puts the game's art on a texture. False, and nothing changed, when the
+-- game does not have it: SetAtlas would draw nothing.
+function UI.SetArt(texture, name)
+    if UI.art[name] == nil then
+        local ok, info = false, nil
+        if type(C_Texture) == "table" and type(C_Texture.GetAtlasInfo) == "function" then
+            ok, info = pcall(C_Texture.GetAtlasInfo, name)
+        end
+        UI.art[name] = ok and type(info) == "table"
+        if not UI.art[name] then
+            ns.Log("ui", "art %s missing", name)
+        end
+    end
+    if UI.art[name] and pcall(texture.SetAtlas, texture, name) then
+        return true
+    end
+    UI.art[name] = false
+    return false
+end
+
+-- The brown background of a window, from under the title bar to the border,
+-- in place of the template's grey rock (or of the backdrop's black). Below
+-- the boxes, whose background is on sublevel -5 of the same frame level.
+local function PaintWindow(f)
+    local bg = f:CreateTexture(nil, "BACKGROUND", nil, -7)
+    if f.native then
+        bg:SetPoint("TOPLEFT", f, "TOPLEFT", 2, -21)
+        bg:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -2, 2)
+        if type(f.Bg) == "table" and f.Bg.Hide then
+            f.Bg:Hide()
+        end
+    else
+        bg:SetPoint("TOPLEFT", f, "TOPLEFT", 3, -3)
+        bg:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -3, 3)
+        if f.SetBackdropColor then
+            f:SetBackdropColor(0, 0, 0, 0)
+        end
+    end
+    if not UI.SetArt(bg, UI.WINDOW_ART) then
+        UI.SetColor(bg, WINDOW_COLOR)
+    end
+    f.windowBg = bg
+end
+
 function UI.SetWindowTitle(f, title)
     if f.native then
         if type(f.SetTitle) == "function" and pcall(f.SetTitle, f, title) then
@@ -511,10 +575,10 @@ function UI.SetWindowTitle(f, title)
     f.titleText:SetText(title)
 end
 
--- A window in the game's style: frame, title bar, close button. No
--- portrait, no button bar, no big inset: each block has its own.
--- f.native says whether the game's template is used; f.close is the close
--- button.
+-- A window in the game's style: frame, title bar, close button, and the
+-- brown of the character window. No portrait, no button bar, no big inset:
+-- each block has its own. f.native says whether the game's template is
+-- used; f.close is the close button.
 function UI.Window(name, parent, width, height, title)
     local f = UI.FromTemplate("Frame", name, parent, "ButtonFrameTemplate")
     if f then
@@ -536,20 +600,26 @@ function UI.Window(name, parent, width, height, title)
         f.close:SetPoint("TOPRIGHT", f, "TOPRIGHT", -2, -2)
     end
     f:SetSize(width, height)
+    PaintWindow(f)
     UI.SetWindowTitle(f, title or ns.TITLE)
     return f
 end
 
--- A dark box, as in the game's windows. Texts go on the box itself or on
--- its children: a frame drawn below it would be hidden by its background.
+-- A dark box, as in the game's windows: the border of the game's box, and
+-- a shade of the window's brown inside (not the template's grey marble).
+-- Texts go on the box itself or on its children: a frame drawn below it
+-- would be hidden by its background.
 function UI.Inset(parent)
     local f = UI.FromTemplate("Frame", nil, parent, "InsetFrameTemplate")
     if f then
         f.native = true
+        if type(f.Bg) == "table" and f.Bg.SetColorTexture then
+            UI.SetColor(f.Bg, { 0, 0, 0 }, INSET_SHADE)
+        end
         return f
     end
     f = CreateFrame("Frame", nil, parent, BACKDROP_TEMPLATE)
-    UI.Backdrop(f, 0.45, { 0.45, 0.45, 0.45, 0.8 })
+    UI.Backdrop(f, INSET_SHADE, { 0.45, 0.45, 0.45, 0.8 })
     return f
 end
 

@@ -288,18 +288,20 @@ local function Data(add)
         Value(settings.alerts.tagSoundChoice), YesNo(settings.alerts.cap))
 end
 
--- Which of the game's templates the windows use (false: missing, the
--- add-on draws its own), where the window is, and the PvP window found.
+-- Which of the game's templates and art the windows use (false: missing,
+-- the add-on draws its own), where the window is, and the PvP window found.
 local function Interface(add)
     add("")
     add("[interface]")
     local UI = ns.UI
-    local names = {}
-    for name, used in pairs(UI.templates) do
-        names[#names + 1] = name .. "=" .. YesNo(used)
+    for _, list in ipairs({ { "templates", UI.templates }, { "art", UI.art } }) do
+        local names = {}
+        for name, used in pairs(list[2]) do
+            names[#names + 1] = name .. "=" .. YesNo(used)
+        end
+        table.sort(names)
+        add("%s: %s", list[1], #names > 0 and table.concat(names, ", ") or "none used yet")
     end
-    table.sort(names)
-    add("templates: %s", #names > 0 and table.concat(names, ", ") or "none used yet")
     local frame, name, forced = UI.PvPFrame()
     local window = UI.frame
     add("window: shown %s, mode %s, tab %s, size %sx%s; with the PvP tab %s",
