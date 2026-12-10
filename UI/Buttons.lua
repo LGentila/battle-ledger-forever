@@ -2,12 +2,11 @@
 -- and the entry of the game's add-on menu.
 --
 -- Minimap: no library; the button goes around the edge of the minimap and
--- its angle is saved. PvP window: a small button on PVPRankFrame, found the
--- way Honorable Kills Forever and Rank Points Forever find it (the frame may
--- be created late: it is looked for every second until found). It goes on
--- the right of the column of tabs, at the bottom: away from the panel of
--- Honorable Kills Forever (bottom left of the PvP window) and from the
--- panel of Rank Points Forever (on the right of the tabs, at the top).
+-- its angle is saved. PvP window: a small button on PVPRankFrame (found by
+-- the main window, see UI.OnPvPFrame) that opens or closes the docked
+-- window. It goes under the column of tabs: the docked window takes the
+-- place on their right, and the panel of Honorable Kills Forever is at the
+-- bottom left of the PvP window.
 
 local _, ns = ...
 local L = ns.L
@@ -15,17 +14,9 @@ local UI = ns.UI
 local C = ns.COLORS
 
 local FormatNumber = ns.FormatNumber
-local CANDIDATES = { "PVPRankFrame" }
+local PVP_FRAME = "PVPRankFrame"
 local TABS_FRAME = "CharacterFrameModeTabs"
 local DEFAULT_ANGLE = 200
-
-local function FrameByName(name)
-    local f = type(name) == "string" and _G[name]
-    if type(f) == "table" and type(f.IsObjectType) == "function" and f:IsObjectType("Frame") then
-        return f
-    end
-    return nil
-end
 
 ---------------------------------------------------------------------------
 -- Tooltips
@@ -111,7 +102,6 @@ local function PvPTip()
     else
         UI.TipLine(L.CTA_NOW_NONE, C.GREY)
     end
-    UI.TipLine(L.RANKS_LEGEND, C.GREY)
     UI.TipLine(L.PVP_TIP_CLICK, C.GREY)
     UI.TipLine(L.PVP_TIP_MOVE, C.GREY)
 end
@@ -230,24 +220,23 @@ end
 -- Button on the PvP window
 ---------------------------------------------------------------------------
 local pvpButton
-local attached, attachedName
+local attached, attachedName, attachedForced
 local hooked = {}
-local watcher
 
 local function PvPSettings()
     return ns.db.settings.pvpButton
 end
 
--- Where the button goes: on the right of the tabs when it is on the PvP
--- window of Forever, else on the right of the chosen frame.
+-- Where the button goes: under the column of tabs of the PvP window of
+-- Forever, else in the top right corner of the chosen frame.
 local function Anchor()
-    if attachedName == CANDIDATES[1] and not PvPSettings().frame then
-        local tabs = FrameByName(TABS_FRAME)
+    if attachedName == PVP_FRAME and not attachedForced then
+        local tabs = UI.FrameByName(TABS_FRAME)
         if tabs then
-            return tabs, "BOTTOMLEFT", "BOTTOMRIGHT", 2, 0
+            return tabs, "TOP", "BOTTOM", 0, -4
         end
     end
-    return attached, "TOPLEFT", "TOPRIGHT", 4, -30
+    return attached, "TOPRIGHT", "TOPRIGHT", -8, -30
 end
 
 local function PositionKey()
@@ -322,101 +311,58 @@ local function CreatePvPButton()
     return b
 end
 
--- The frame to attach to: the one chosen with /blf attach, else the PvP
--- window of Forever.
-local function Target()
-    local forced = PvPSettings().frame
-    if forced then
-        return FrameByName(forced), forced
-    end
-    for _, name in ipairs(CANDIDATES) do
-        local f = FrameByName(name)
-        if f then
-            return f, name
-        end
-    end
-    return nil
-end
-
-local function Attach()
+function UI.UpdatePvPButton()
     if not ns.db then
         return
     end
     local b = CreatePvPButton()
-    if not PvPSettings().shown then
+    if PvPSettings().shown and attached then
+        PlacePvPButton()
+        b:Show()
+    else
         b:Hide()
-        return
     end
-    local target, name = Target()
-    if not target then
-        return
-    end
-    if target ~= attached then
-        attached, attachedName = target, name
-        b:SetParent(target)
-        b:SetFrameStrata(target:GetFrameStrata())
-        b:SetFrameLevel(math.min((target:GetFrameLevel() or 1) + 50, 9000))
-        if not hooked[target] then
-            hooked[target] = true
-            target:HookScript("OnShow", PlacePvPButton)
-        end
-        ns.Log("ui", "PvP button attached to %s", name)
-    end
-    PlacePvPButton()
-    b:Show()
 end
 
+-- The main window found the PvP window (or the frame chosen with /blf
+-- attach): the button goes on it.
+UI.OnPvPFrame(function(target, name, forced)
+    if not ns.db then
+        return
+    end
+    local b = CreatePvPButton()
+    attached, attachedName, attachedForced = target, name, forced
+    b:SetParent(target)
+    b:SetFrameStrata(target:GetFrameStrata())
+    b:SetFrameLevel(math.min((target:GetFrameLevel() or 1) + 50, 9000))
+    if not hooked[target] then
+        hooked[target] = true
+        target:HookScript("OnShow", PlacePvPButton)
+    end
+    ns.Log("ui", "PvP button attached to %s", name)
+    UI.UpdatePvPButton()
+end)
+
 local function Detach()
-    attached, attachedName = nil, nil
+    attached, attachedName, attachedForced = nil, nil, nil
     if pvpButton then
         pvpButton:Hide()
         pvpButton:SetParent(UIParent)
     end
 end
 
-local function IsOnPreferredFrame()
-    return attachedName ~= nil and attachedName == (PvPSettings().frame or CANDIDATES[1])
-end
-
--- The PvP window may be created late, or only when its tab is first shown:
--- until the button is on it, it is looked for every second.
-local function WatchForTarget()
-    Attach()
-    if watcher or IsOnPreferredFrame() or not PvPSettings().shown then
-        return
-    end
-    watcher = ns.NewTicker(1, function()
-        Attach()
-        if IsOnPreferredFrame() or not PvPSettings().shown then
-            watcher:Cancel()
-            watcher = nil
-        end
-    end)
-end
-
-function UI.UpdatePvPButton()
-    if not ns.db then
-        return
-    end
-    if PvPSettings().shown then
-        WatchForTarget()
-    elseif pvpButton then
-        pvpButton:Hide()
-    end
-end
-
--- /blf attach <FrameName>: the button goes on that frame. Returns the
--- message to print.
+-- /blf attach <FrameName>: the button and the docked window go on that
+-- frame. Returns the message to print.
 function UI.SetPvPFrame(name)
     if type(name) ~= "string" or name == "" then
         return false, L.ATTACH_ARG
     end
-    if not FrameByName(name) then
+    if not UI.FrameByName(name) then
         return false, L.ATTACH_ERR:format(name)
     end
     PvPSettings().frame = name
     Detach()
-    WatchForTarget()
+    UI.ResetPvPFrame()
     return true, L.ATTACH_OK:format(name)
 end
 
@@ -424,7 +370,7 @@ end
 function UI.AutoPvPFrame()
     PvPSettings().frame = nil
     Detach()
-    WatchForTarget()
+    UI.ResetPvPFrame()
     if attached then
         return L.AUTO_DONE
     end
