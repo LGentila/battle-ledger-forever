@@ -349,8 +349,8 @@ T.test("two fighters with the same first name: the matches stay apart, said as s
     T.ok(row, "Elan (RPF) is listed")
     w:Hover(row)
     T.contains(w:TooltipText(), "several of your characters have this first name")
-    ns.UI.ShowTab("overview")
-    T.contains(w:VisibleText(ns.UI.frame), "cannot be told from another one with the same first name: 3")
+    ns.UI.ShowTab("summary")
+    T.contains(w:VisibleText(ns.UI.Page("summary").welcome), "cannot be told from another one with the same first name: 3")
     w:Slash("/blf check")
     T.contains(w.env.BattleLedgerForeverCheck.text,
         "matches waiting for their character (RPF): 2; first name shared by several characters: 3")

@@ -261,7 +261,7 @@ T.test("a rank up guaranteed in one match comes first on a tie", function()
     T.eq(S.MatchesNeeded(nil, 100), nil)
 end)
 
--- Statistics of the Battlegrounds tab on a known data set.
+-- Statistics of the Statistics tab on a known data set.
 -- Oldest first, as in the saved data. The current week runs from Wednesday
 -- 2 December 07:00 to Wednesday 9 December 07:00.
 local function Dataset()

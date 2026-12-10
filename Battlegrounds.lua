@@ -460,7 +460,7 @@ function B.SetOverride(arg)
     return "set", bg
 end
 
--- /blf cta and the menu of the Ranks tab: sets the Call to Arms until the
+-- /blf cta and the Call to Arms menu of the Summary tab: sets it until the
 -- weekly reset ("none", "auto" or a battleground) and returns the mode and
 -- the message to show.
 function B.ApplyOverride(arg)
