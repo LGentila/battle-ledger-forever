@@ -6,7 +6,10 @@
 -- The add-on only sees that environment, so tests never leak into each other.
 --
 -- Rules the simulation enforces, to catch mistakes before they reach the game:
---   * only the interface templates verified on Forever can be used;
+--   * only the interface templates verified on Forever can be used; the
+--     game's own frame, tab, inset and menu templates (checked in the game
+--     on 2026-12-09) can be switched off with NewWorld{ noTemplates = true },
+--     to test the drawing used when they are missing;
 --   * a "secret" value raises an error when it is compared with a number,
 --     added, concatenated, formatted, indexed or turned into a string;
 --   * calling a frame method that does not exist raises an error;
@@ -153,7 +156,22 @@ local VALID_TEMPLATES = {
     UICheckButtonTemplate = true,
     UIPanelScrollFrameTemplate = true,
     UIPanelCloseButton = true,
+    ButtonFrameTemplate = true,
+    InsetFrameTemplate = true,
+    PanelTabButtonTemplate = true,
+    UIDropDownMenuTemplate = true,
+    WowStyle1DropdownTemplate = true,
 }
+
+-- The templates of the game's own windows: switched off by noTemplates.
+local GAME_TEMPLATES = {
+    ButtonFrameTemplate = true,
+    InsetFrameTemplate = true,
+    PanelTabButtonTemplate = true,
+    UIDropDownMenuTemplate = true,
+    WowStyle1DropdownTemplate = true,
+}
+Mock.GAME_TEMPLATES = GAME_TEMPLATES
 
 local VALID_SCRIPTS = {
     OnEvent = true, OnUpdate = true, OnShow = true, OnHide = true, OnEnter = true, OnLeave = true,
@@ -200,7 +218,7 @@ Define("Region", nil, {
             return true
         end
         local frameTypes = { Button = true, CheckButton = true, EditBox = true, ScrollFrame = true,
-            Slider = true, StatusBar = true, Frame = true, GameTooltip = true }
+            Slider = true, StatusBar = true, Frame = true, GameTooltip = true, DropdownButton = true }
         return t == "Frame" and frameTypes[self.__type] == true
     end,
     GetParent = function(self) return self.__parent end,
@@ -552,6 +570,88 @@ Define("CheckButton", "Button", {
     end,
 })
 
+-- Menus of the game's menu system (the menus of WowStyle1DropdownTemplate
+-- and MenuUtil.CreateContextMenu): a description is a list of elements.
+-- The tests read and pick them with World:MenuItems and World:PickMenuItem.
+local function NewMenuDescription()
+    local root = { __items = {} }
+    local function add(item)
+        item.SetEnabled = function(self, on) self.enabled = on end
+        item.SetTooltip = function(self, fn) self.tooltip = fn end
+        item.SetResponse = function(self, response) self.response = response end
+        table.insert(root.__items, item)
+        return item
+    end
+    function root.CreateTitle(_, text)
+        CheckText(text, "CreateTitle")
+        return add({ kind = "title", text = text })
+    end
+    function root.CreateButton(_, text, callback, data)
+        CheckText(text, "CreateButton")
+        assert(callback == nil or type(callback) == "function", "CreateButton: function expected")
+        return add({ kind = "button", text = text, callback = callback, data = data })
+    end
+    function root.CreateRadio(_, text, isSelected, setSelected, data)
+        CheckText(text, "CreateRadio")
+        assert(type(isSelected) == "function" and type(setSelected) == "function", "CreateRadio: functions expected")
+        return add({ kind = "radio", text = text, isSelected = isSelected, setSelected = setSelected, data = data })
+    end
+    function root.CreateCheckbox(_, text, isSelected, setSelected, data)
+        CheckText(text, "CreateCheckbox")
+        assert(type(isSelected) == "function" and type(setSelected) == "function",
+            "CreateCheckbox: functions expected")
+        return add({ kind = "checkbox", text = text, isSelected = isSelected, setSelected = setSelected, data = data })
+    end
+    function root.CreateDivider()
+        return add({ kind = "divider" })
+    end
+    function root.CreateSpacer()
+        return add({ kind = "spacer" })
+    end
+    return root
+end
+Mock.NewMenuDescription = NewMenuDescription
+
+-- The dropdown button of the game (frame type DropdownButton, with
+-- WowStyle1DropdownTemplate): its text is the selected choice of its menu.
+Define("DropdownButton", "Button", {
+    SetupMenu = function(self, generator)
+        assert(type(generator) == "function", "SetupMenu: function expected")
+        self.__generator = generator
+        self:GenerateMenu()
+    end,
+    GenerateMenu = function(self)
+        if not self.__generator then
+            return
+        end
+        local root = NewMenuDescription()
+        self.__generator(self, root)
+        self.__menu = root
+        local text = self.__overrideText
+        if not text then
+            for _, item in ipairs(root.__items) do
+                if (item.kind == "radio" or item.kind == "checkbox") and item.isSelected(item.data) then
+                    text = item.text
+                end
+            end
+        end
+        if self.Text then
+            self.Text:SetText(text or self.__defaultText)
+        end
+    end,
+    SetDefaultText = function(self, text)
+        CheckText(text, "SetDefaultText")
+        self.__defaultText = text
+    end,
+    OverrideText = function(self, text)
+        CheckText(text, "OverrideText")
+        self.__overrideText = text
+    end,
+    IsMenuOpen = function() return false end,
+    CloseMenu = function() end,
+    SignalUpdate = function(self) self:GenerateMenu() end,
+})
+
 Define("EditBox", "Frame", {
     SetText = function(self, text)
         CheckText(text, "EditBox:SetText")
@@ -735,6 +835,7 @@ function Mock.DefaultState(opts)
     opts = opts or {}
     return {
         locale = opts.locale or "enUS",
+        noTemplates = opts.noTemplates or nil,
         build = { version = "1.60.1", build = "64321", date = "Nov 20 2026", toc = 16001 },
         player = {
             name = "Testchar", surname = "Brightwood", class = "WARRIOR", classLocalized = "Warrior",
@@ -877,10 +978,28 @@ function World:__InstallFrames(env)
     local kinds = {
         Frame = "Frame", Button = "Button", CheckButton = "CheckButton", EditBox = "EditBox",
         ScrollFrame = "ScrollFrame", Slider = "Slider", StatusBar = "StatusBar", GameTooltip = "GameTooltip",
+        DropdownButton = "DropdownButton",
     }
+    local function Region(f, kind, key, layer)
+        local r = RegionChild(world, f, kind, nil, layer)
+        f[key] = r
+        return r
+    end
+    local function Child(f, kind, key)
+        local c = world:__NewObject(kind, nil, f)
+        f[key] = c
+        return c
+    end
+    local function Inset(f)
+        Region(f, "Texture", "Bg", "BACKGROUND")
+        Child(f, "Frame", "NineSlice")
+    end
     env.CreateFrame = function(frameType, name, parent, template)
         local kind = kinds[frameType]
         assert(kind, "CreateFrame: unsupported frame type " .. tostring(frameType))
+        if kind == "DropdownButton" and world.state.noTemplates then
+            error("CreateFrame: Unknown frame type 'DropdownButton'")
+        end
         parent = ResolveFrame(world, parent)
         local templates = {}
         if template ~= nil then
@@ -889,10 +1008,59 @@ function World:__InstallFrames(env)
                 if not VALID_TEMPLATES[t] then
                     error("CreateFrame: template not verified on Forever: " .. t)
                 end
+                if GAME_TEMPLATES[t] and world.state.noTemplates then
+                    error("CreateFrame: Couldn't find inherited node \"" .. t .. "\"")
+                end
                 templates[t] = true
             end
         end
         local f = world:__NewObject(kind, name, parent)
+        if templates.ButtonFrameTemplate then
+            Region(f, "Texture", "Bg", "BACKGROUND")
+            Child(f, "Frame", "NineSlice")
+            Child(f, "Frame", "PortraitContainer")
+            Region(f.PortraitContainer, "Texture", "portrait", "OVERLAY")
+            Child(f, "Frame", "TitleContainer")
+            Region(f.TitleContainer, "FontString", "TitleText", "OVERLAY")
+            f.SetTitle = function(self, text)
+                self.TitleContainer.TitleText:SetText(text)
+            end
+            f.GetTitleText = function(self)
+                return self.TitleContainer.TitleText
+            end
+            local close = Child(f, "Button", "CloseButton")
+            close:SetPoint("TOPRIGHT", f, "TOPRIGHT", 1, 0)
+            close.__scripts.OnClick = function(button)
+                button:GetParent():Hide()
+            end
+            Inset(Child(f, "Frame", "Inset"))
+            f.Inset:SetPoint("TOPLEFT", f, "TOPLEFT", 4, -60)
+            f.Inset:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -6, 26)
+            for _, key in ipairs({ "TopTileStreaks", "BtnCornerLeft", "BtnCornerRight", "ButtonBottomBorder" }) do
+                Region(f, "Texture", key, "BORDER")
+            end
+        end
+        if templates.InsetFrameTemplate then
+            Inset(f)
+        end
+        if templates.PanelTabButtonTemplate then
+            f.Text = RegionChild(world, f, "FontString", nil, "OVERLAY")
+            f.__fontString = f.Text
+            for _, key in ipairs({ "Left", "Middle", "Right", "LeftActive", "MiddleActive", "RightActive",
+                "LeftHighlight", "MiddleHighlight", "RightHighlight" }) do
+                Region(f, "Texture", key, "BACKGROUND")
+            end
+        end
+        if templates.WowStyle1DropdownTemplate then
+            f.Text = RegionChild(world, f, "FontString", nil, "ARTWORK")
+            f.__fontString = f.Text
+            Region(f, "Texture", "Arrow", "ARTWORK")
+            Region(f, "Texture", "Background", "BACKGROUND")
+        end
+        if templates.UIDropDownMenuTemplate then
+            Region(f, "FontString", "Text", "ARTWORK")
+            Child(f, "Button", "Button")
+        end
         if templates.BackdropTemplate then
             BackdropMethods(f)
         end
@@ -936,6 +1104,79 @@ function World:__InstallFrames(env)
         table.insert(world.chat, "[error frame] " .. tostring(msg))
     end }
     env.UISpecialFrames = {}
+    -- The game's functions for tabs, framed windows and menus: missing, like
+    -- their templates, with noTemplates.
+    if not world.state.noTemplates then
+        local function TabByIndex(frame, i)
+            local name = frame:GetName()
+            return (frame.Tabs and frame.Tabs[i]) or (name and env[name .. "Tab" .. i])
+        end
+        env.PanelTemplates_SetNumTabs = function(frame, n)
+            assert(type(n) == "number", "PanelTemplates_SetNumTabs: number expected")
+            frame.numTabs = n
+        end
+        env.PanelTemplates_SelectTab = function(tab)
+            tab.__selectedTab = true
+            tab:Disable()
+        end
+        env.PanelTemplates_DeselectTab = function(tab)
+            tab.__selectedTab = false
+            tab:Enable()
+        end
+        env.PanelTemplates_SetTab = function(frame, id)
+            frame.selectedTab = id
+            for i = 1, frame.numTabs or 0 do
+                local tab = TabByIndex(frame, i)
+                assert(tab, "PanelTemplates_SetTab: no tab " .. i)
+                if i == id then
+                    env.PanelTemplates_SelectTab(tab)
+                else
+                    env.PanelTemplates_DeselectTab(tab)
+                end
+            end
+        end
+        env.PanelTemplates_TabResize = function(tab, padding, absSize, minWidth, maxWidth)
+            local width = absSize or ((tab.Text and tab.Text:GetStringWidth() or 0) + 2 * (padding or 0) + 20)
+            if minWidth then
+                width = math.max(width, minWidth)
+            end
+            if maxWidth then
+                width = math.min(width, maxWidth)
+            end
+            tab:SetWidth(width)
+        end
+        env.ButtonFrameTemplate_HidePortrait = function(f)
+            f.PortraitContainer:Hide()
+        end
+        env.ButtonFrameTemplate_HideButtonBar = function(f)
+            f.Inset:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -6, 4)
+            f.BtnCornerLeft:Hide()
+            f.BtnCornerRight:Hide()
+            f.ButtonBottomBorder:Hide()
+        end
+        env.ButtonFrameTemplate_HideAttic = function(f)
+            f.Inset:SetPoint("TOPLEFT", f, "TOPLEFT", 4, -24)
+            f.TopTileStreaks:Hide()
+        end
+        env.MenuUtil = {
+            CreateContextMenu = function(owner, generator)
+                assert(type(owner) == "table", "CreateContextMenu: owner expected")
+                assert(type(generator) == "function", "CreateContextMenu: function expected")
+                local root = NewMenuDescription()
+                generator(owner, root)
+                world.contextMenu = { owner = owner, root = root }
+                return world.contextMenu
+            end,
+        }
+    end
+    env.C_XMLUtil = {
+        GetTemplateInfo = function(name)
+            if VALID_TEMPLATES[name] and not (GAME_TEMPLATES[name] and world.state.noTemplates) then
+                return { type = "Frame", width = 0, height = 0, keyValues = {} }
+            end
+            return nil
+        end,
+    }
     for _, font in ipairs({
         "GameFontNormal", "GameFontNormalSmall", "GameFontNormalLarge", "GameFontNormalHuge",
         "GameFontHighlight", "GameFontHighlightSmall", "GameFontHighlightLarge", "GameFontHighlightHuge",
@@ -1144,6 +1385,40 @@ function World:Drag(frame)
     if frame.__scripts.OnDragStop then
         frame.__scripts.OnDragStop(frame)
     end
+end
+
+-- The texts of a menu: the menu of a dropdown, else the last context menu.
+function World:MenuItems(owner)
+    local root = owner and owner.__menu or (self.contextMenu and self.contextMenu.root)
+    local texts = {}
+    for _, item in ipairs(root and root.__items or {}) do
+        if item.text then
+            texts[#texts + 1] = item.text
+        end
+    end
+    return texts
+end
+
+-- Picks a choice of a menu, by its text, as a click would.
+function World:PickMenuItem(text, owner)
+    local root = owner and owner.__menu or (self.contextMenu and self.contextMenu.root)
+    assert(root, "PickMenuItem: no menu")
+    for _, item in ipairs(root.__items) do
+        if item.text == text then
+            if item.kind == "radio" or item.kind == "checkbox" then
+                item.setSelected(item.data)
+            elseif item.kind == "button" and item.callback then
+                item.callback(item.data)
+            end
+            self.contextMenu = nil
+            -- The game shows the new choice on the dropdown.
+            if owner and owner.GenerateMenu then
+                owner:GenerateMenu()
+            end
+            return item
+        end
+    end
+    error("PickMenuItem: no item " .. tostring(text))
 end
 
 -- Text of a tooltip, one string per line ("left | right").
