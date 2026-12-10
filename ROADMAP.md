@@ -261,7 +261,7 @@ But : enrichir les statistiques (points par BG, temps de tag, durées) avec cell
 - **Taille et place du panneau** : 460 × 424 px, collé à droite de la colonne d'onglets de la fenêtre du personnage. Ta capture montre l'onglet JcJ sans le panneau : une capture avec le panneau ouvert permettra de régler sa taille et sa place au pixel près.
 - **Fermer avec la croix arrête l'ouverture avec l'onglet JcJ.** C'est le choix fait (le panneau retient ta préférence, et le bouton JcJ ou `/blf` le rouvre). Si tu préfères que la croix le ferme seulement pour cette fois, dis-le.
 - **Bouton JcJ** : je l'ai gardé (activé), sous la colonne d'onglets, pour rouvrir le panneau après l'avoir fermé. S'il te gêne, une case des options le masque.
-- **Branche `main` et publication.** Le dépôt a deux branches de session : `claude/adoring-lamport-w4uq3b` (la branche par défaut, avec la 1.0.0 d'avant la refonte) et `claude/optimistic-meitner-8kzoug` (la refonte, 12 commits de plus). Veux-tu une branche `main` ? Il suffit de la créer à partir de la seconde, puis d'en faire la branche par défaut (Settings, Branches). En attendant, rien n'y touche. La publication sur CurseForge reste à faire par toi (textes prêts dans `docs/CURSEFORGE.md`).
+- **Branche `main` et publication.** Le dépôt a deux branches de session : `claude/adoring-lamport-w4uq3b` (la branche par défaut, avec la 1.0.0 d'avant la refonte) et `claude/optimistic-meitner-8kzoug` (la même, plus la refonte). Veux-tu une branche `main` ? Il suffit de la créer à partir de la seconde, puis d'en faire la branche par défaut (Settings, Branches). En attendant, rien n'y touche. La publication sur CurseForge reste à faire par toi (textes prêts dans `docs/CURSEFORGE.md`).
 
 ---
 
